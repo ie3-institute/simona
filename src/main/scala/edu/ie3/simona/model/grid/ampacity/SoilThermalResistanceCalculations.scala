@@ -264,6 +264,19 @@ object SoilThermalResistanceCalculations extends LazyLogging {
     volumetricHeatCapacityMaterial * areaDifference
   }
 
+  /** Sums the [[calcThermalCapacityCylindrical]] of a sequence of cable layers.
+    */
+  def sumCylindricalLayerThermalCapacities(
+      layers: Iterable[Layer]
+  ): ThermalCapacityPerLength =
+    layers.foldLeft(JoulesPerMeterKelvin(0)) { (acc, layer) =>
+      acc + calcThermalCapacityCylindrical(
+        layer.volumetricHeatCapacity,
+        layer.innerDiameter,
+        layer.outerDiameter,
+      )
+    }
+
   /** Calculates the thermal resistivity per length unit for a rectangular area.
     */
   def calcThermalCapacityRectangular(

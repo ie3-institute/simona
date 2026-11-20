@@ -7,9 +7,10 @@
 package edu.ie3.simona.model.grid.ampacity
 import com.typesafe.scalalogging.LazyLogging
 import edu.ie3.datamodel.models.input.connector.`type`.{
-  LineTypeInput,
+  CableTypeInput,
   ConductorInput as JConductorInput,
   LayerInput as JLayerInput,
+  LineTypeInput,
   ScreenLayerInput as JScreenLayerInput,
 }
 import edu.ie3.datamodel.models.input.connector.{
@@ -21,7 +22,11 @@ import edu.ie3.datamodel.models.input.{SoilLayer, SoilType}
 import edu.ie3.simona.config.SimonaConfig
 import edu.ie3.simona.exceptions.agent.GridAgentInitializationException
 import edu.ie3.simona.model.grid.ampacity.LineSegmentThermalModel.CableBed
-import edu.ie3.simona.model.grid.ampacity.SoilThermalResistanceCalculations.calcCableBedEquivalentRadius
+import edu.ie3.simona.model.grid.ampacity.SoilThermalResistanceCalculations.{
+  calcCableBedEquivalentRadius,
+  calcThermalCapacityCylindrical,
+  sumCylindricalLayerThermalCapacities,
+}
 import edu.ie3.simona.model.grid.ampacity.{CableSetup, LineSegmentThermalModel}
 import edu.ie3.simona.util.{Coordinate, Coordinate3D}
 import edu.ie3.util.geo.GeoUtils
@@ -30,17 +35,16 @@ import edu.ie3.util.quantities.thermal.{
   JoulesPerMeterKelvin,
   KelvinMetersPerWatt,
   ThermalCapacityPerLength,
-  VolumetricHeatCapacity,
 }
 import edu.ie3.util.scala.quantities.QuantityConversionUtils.*
 import org.locationtech.jts.geom.{Geometry, Coordinate as JtsCoordinate}
 import org.locationtech.jts.linearref.LengthIndexedLine
 import org.locationtech.jts.operation.distance.DistanceOp
 import squants.Temperature
-import squants.space.{Area, Length, Millimeters, SquareMeters}
+import squants.space.{Length, Millimeters}
 
 import java.nio.file.{Files, Path, Paths, StandardOpenOption}
-import java.util.{List as JList, UUID}
+import java.util.{UUID, List as JList}
 import scala.collection.mutable.{ListBuffer, Set as MutableSet}
 import scala.jdk.CollectionConverters.*
 import scala.jdk.OptionConverters.*
@@ -56,13 +60,13 @@ object ThermalSegmentBuilder extends LazyLogging {
     * @param lineUuid
     *   The UUID of the neighbour line.
     * @param geoPosition
-    *   The centreline coordinates as (longitude, latitude) pairs.
+    *   The centreline [[Coordinate]]s of the neighbour line.
     * @param hasDeployment
     *   Whether the line has a [[CableDeploymentInput]] (buried line).
     */
   final case class NeighbourLineInfo(
       lineUuid: UUID,
-      geoPosition: Seq[(Double, Double)],
+      geoPosition: Seq[Coordinate],
       hasDeployment: Boolean,
   )
 
@@ -117,7 +121,7 @@ object ThermalSegmentBuilder extends LazyLogging {
     * @param cable
     *   The cable setup.
     * @param coordinates
-    *   The line's support-point coordinates as (lon, lat) pairs.
+    *   The line's support-point [[Coordinate]]s.
     * @param cableDepth
     *   The cable burial depth.
     * @param cableDistance
@@ -142,7 +146,7 @@ object ThermalSegmentBuilder extends LazyLogging {
   final case class SegmentBuildContext(
       lineInput: LineInput,
       cable: CableSetup,
-      coordinates: Seq[(Double, Double)],
+      coordinates: Seq[Coordinate],
       cableDepth: Length,
       cableDistance: Length,
       soilLayers: Seq[SoilLayer],
@@ -373,23 +377,25 @@ object ThermalSegmentBuilder extends LazyLogging {
   ): A =
     value.getOrElse(throw new GridAgentInitializationException(message))
 
-  /** Generates thermal line segments for all lines that have both a cable type
-    * and a cable deployment.
+  /** A line that qualifies for thermal segment generation: it has both a cable
+    * type and a single cable deployment.
     *
-    * @param subGridContainer
-    *   The subgrid container.
-    * @param soilLayers
-    *   The validated soil layers.
-    * @param soilTypes
-    *   The validated soil types.
-    * @param neighbourLines
-    *   Neighbour line geometries from all subgrids.
-    * @param ppThreshold
-    *   The parallel-proximity threshold in meters, if activated.
-    * @return
-    *   A tuple of the generated segments and the generated [[BuiltSegment]]s
-    *   with their start and end coordinates for output.
+    * @param lineInput
+    *   The candidate line.
+    * @param lineType
+    *   The line's type.
+    * @param cableTypeInput
+    *   The cable type referenced by the line type.
+    * @param firstDeployment
+    *   The line's single cable deployment.
     */
+  private final case class LineCandidate(
+      lineInput: LineInput,
+      lineType: LineTypeInput,
+      cableTypeInput: CableTypeInput,
+      firstDeployment: CableDeploymentInput,
+  )
+
   private def generateThermalSegments(
       subGridContainer: SubGridContainer,
       soilLayers: Seq[SoilLayer],
@@ -403,97 +409,151 @@ object ThermalSegmentBuilder extends LazyLogging {
     val warnedPairs: MutableSet[(UUID, UUID)] = MutableSet.empty
     val thermalLineSegments: Set[LineSegmentThermalModel] =
       subGridContainer.getRawGrid.getLines.asScala.flatMap { lineInput =>
-        // Only build thermal segments if both a cable type and a cable deployment exist
-        Option(lineInput.getType).toSeq.flatMap { lineType =>
-          lineType.getCableType.toScala.toSeq.flatMap { cableTypeInput =>
-            val deploymentListOpt =
-              deploymentsByLine.get(lineInput.getUuid)
-            val firstDeploymentOpt = singleDeploymentFor(
-              lineInput,
-              deploymentListOpt,
+        resolveLineCandidate(lineInput, deploymentsByLine)
+          .fold(Set.empty[LineSegmentThermalModel]) { candidate =>
+            val context = buildSegmentContext(
+              candidate,
+              soilLayers,
+              soilTypes,
+              generatedSegments,
+              neighbourLines,
+              ppThreshold,
+              warnedPairs,
             )
-            // If no deployment, skip this line
-            firstDeploymentOpt.toSeq.flatMap { firstDeployment =>
-              // Extract line points from geoposition
-              val coordinates = Option(lineInput.getGeoPosition)
-                .map(_.getCoordinates.toSeq.map(c => (c.x, c.y)))
-                .getOrElse(Seq.empty)
-              // TODO DF: In case some information are missing in the provided input data, these might be filled by data in PSDM (Cable Material Data). Might worth an improvement in PSDM, noted here to keep track.
-              val conductor = mapConductor(cableTypeInput.getConductor)
-              val isolation = layersList(cableTypeInput.getIsolation)
-              val screen = cableTypeInput.getScreen.toScala.map(mapScreen)
-              val filler = Option(cableTypeInput.getFiller)
-                .map(layersList)
-                .getOrElse(List.empty)
-              val armor = Option(cableTypeInput.getArmor)
-                .map(layersList)
-                .getOrElse(List.empty)
-              val jack = layersList(cableTypeInput.getJack)
-              val deploymentPattern = requireValue(
-                Option(firstDeployment.getLayoutFormation),
-                s"Ampacity build failed: No cable deployment pattern available for line ${lineInput.getUuid}",
-              ) match {
-                case formation =>
-                  try LayoutFormation.fromString(formation)
-                  catch
-                    case e: IllegalArgumentException =>
-                      throw new GridAgentInitializationException(
-                        s"Ampacity build failed: ${e.getMessage} for line ${lineInput.getUuid}"
-                      )
-              }
-              val cableDepth = requireValue(
-                Option(firstDeployment.getDepthCables).map(_.toSquants),
-                s"Ampacity build failed: No cable depth available for line ${lineInput.getUuid}",
-              )
-              val cableDistance = requireValue(
-                Option(firstDeployment.getDistanceCables).map(_.toSquants),
-                s"Ampacity build failed: No cable distance available for line ${lineInput.getUuid}",
-              )
-              val limitTemperature =
-                cableTypeInput.getLimitTemperature.toSquants
-              val cable = CableSetup(
-                cableTypeInput.getUuid,
-                cableTypeInput.getId,
-                conductor,
-                isolation,
-                screen,
-                filler,
-                armor,
-                jack,
-                deploymentPattern,
-                limitTemperature,
-                lineType.getvRated().toSquants,
-                cableTypeInput.getFrequency.toSquants,
-                lineType.getR.toResistancePerLength,
-                cableTypeInput.getSkinEffectCoefficient,
-                cableTypeInput.getProximityEffectCoefficient,
-                cableTypeInput.getElectricalCapacitance.toSquants,
-                cableTypeInput.getTanDelta,
-                cableTypeInput.getEddyCurrentLossFactor,
-              )
-              val context = SegmentBuildContext(
-                lineInput,
-                cable,
-                coordinates,
-                cableDepth,
-                cableDistance,
-                soilLayers,
-                soilTypes,
-                limitTemperature,
-                generatedSegments,
-                neighbourLines,
-                ppThreshold,
-                warnedPairs,
-                cableBedForDeployment(firstDeployment, soilTypes),
-              )
-              splitAndAssignSegments(context)
-            }
+            splitAndAssignSegments(context)
           }
-        }
       }.toSet
     (
       thermalLineSegments,
       generatedSegments,
+    )
+  }
+
+  /** Resolves the candidate data for a line, if it has both a cable type and a
+    * single cable deployment.
+    *
+    * @param lineInput
+    *   The candidate line.
+    * @param deploymentsByLine
+    *   The cable deployments indexed by line UUID.
+    * @return
+    *   The resolved [[LineCandidate]], or `None` if the line has no line type,
+    *   no cable type, or no cable deployment.
+    */
+  private def resolveLineCandidate(
+      lineInput: LineInput,
+      deploymentsByLine: scala.collection.Map[UUID, JList[CableDeploymentInput]],
+  ): Option[LineCandidate] =
+    for {
+      lineType <- Option(lineInput.getType)
+      cableTypeInput <- lineType.getCableType.toScala
+      firstDeployment <- singleDeploymentFor(
+        lineInput,
+        deploymentsByLine.get(lineInput.getUuid),
+      )
+    } yield LineCandidate(lineInput, lineType, cableTypeInput, firstDeployment)
+
+  /** Builds the [[SegmentBuildContext]] for a resolved line candidate.
+    *
+    * @param candidate
+    *   The resolved line candidate.
+    * @param soilLayers
+    *   The validated soil layers.
+    * @param soilTypes
+    *   The validated soil types.
+    * @param generatedSegments
+    *   The buffer collecting the generated segments.
+    * @param neighbourLines
+    *   The neighbour lines for parallel-proximity detection.
+    * @param ppThreshold
+    *   The parallel-proximity threshold in meters, if activated.
+    * @param warnedPairs
+    *   The set of already-warned (candidate, neighbour) UUID pairs.
+    * @return
+    *   The segment build context for the candidate.
+    */
+  private def buildSegmentContext(
+      candidate: LineCandidate,
+      soilLayers: Seq[SoilLayer],
+      soilTypes: Seq[SoilType],
+      generatedSegments: ListBuffer[BuiltSegment],
+      neighbourLines: Seq[NeighbourLineInfo],
+      ppThreshold: Option[Double],
+      warnedPairs: MutableSet[(UUID, UUID)],
+  ): SegmentBuildContext = {
+    val LineCandidate(lineInput, lineType, cableTypeInput, firstDeployment) =
+      candidate
+    // Extract line points from geoposition
+    val coordinates = Option(lineInput.getGeoPosition)
+      .map(_.getCoordinates.toSeq.map(c => Coordinate(c.y, c.x)))
+      .getOrElse(Seq.empty)
+    // TODO DF: In case some information are missing in the provided input data, these might be filled by data in PSDM (Cable Material Data). Might worth an improvement in PSDM, noted here to keep track.
+    val conductor = mapConductor(cableTypeInput.getConductor)
+    val isolation = layersList(cableTypeInput.getIsolation)
+    val screen = cableTypeInput.getScreen.toScala.map(mapScreen)
+    val filler = Option(cableTypeInput.getFiller)
+      .map(layersList)
+      .getOrElse(List.empty)
+    val armor = Option(cableTypeInput.getArmor)
+      .map(layersList)
+      .getOrElse(List.empty)
+    val jack = layersList(cableTypeInput.getJack)
+    val deploymentPattern = requireValue(
+      Option(firstDeployment.getLayoutFormation),
+      s"Ampacity build failed: No cable deployment pattern available for line ${lineInput.getUuid}",
+    ) match {
+      case formation =>
+        try LayoutFormation.fromString(formation)
+        catch
+          case e: IllegalArgumentException =>
+            throw new GridAgentInitializationException(
+              s"Ampacity build failed: ${e.getMessage} for line ${lineInput.getUuid}"
+            )
+    }
+    val cableDepth = requireValue(
+      Option(firstDeployment.getDepthCables).map(_.toSquants),
+      s"Ampacity build failed: No cable depth available for line ${lineInput.getUuid}",
+    )
+    val cableDistance = requireValue(
+      Option(firstDeployment.getDistanceCables).map(_.toSquants),
+      s"Ampacity build failed: No cable distance available for line ${lineInput.getUuid}",
+    )
+    val limitTemperature =
+      cableTypeInput.getLimitTemperature.toSquants
+    val cable = CableSetup(
+      cableTypeInput.getUuid,
+      cableTypeInput.getId,
+      conductor,
+      isolation,
+      screen,
+      filler,
+      armor,
+      jack,
+      deploymentPattern,
+      limitTemperature,
+      lineType.getvRated().toSquants,
+      cableTypeInput.getFrequency.toSquants,
+      lineType.getR.toResistancePerLength,
+      cableTypeInput.getSkinEffectCoefficient,
+      cableTypeInput.getProximityEffectCoefficient,
+      cableTypeInput.getElectricalCapacitance.toSquants,
+      cableTypeInput.getTanDelta,
+      cableTypeInput.getEddyCurrentLossFactor,
+    )
+    SegmentBuildContext(
+      lineInput,
+      cable,
+      coordinates,
+      cableDepth,
+      cableDistance,
+      soilLayers,
+      soilTypes,
+      limitTemperature,
+      generatedSegments,
+      neighbourLines,
+      ppThreshold,
+      warnedPairs,
+      cableBedForDeployment(firstDeployment, soilTypes),
     )
   }
 
@@ -537,7 +597,7 @@ object ThermalSegmentBuilder extends LazyLogging {
             val neighbourLine =
               GeoUtils.DEFAULT_GEOMETRY_FACTORY.createLineString(
                 neighbour.geoPosition
-                  .map(c => new JtsCoordinate(c._1, c._2))
+                  .map(c => new JtsCoordinate(c.longitude, c.latitude))
                   .toArray
               )
             neighbour -> neighbourLine
@@ -551,8 +611,8 @@ object ThermalSegmentBuilder extends LazyLogging {
         val jtsLine =
           GeoUtils.DEFAULT_GEOMETRY_FACTORY.createLineString(
             Array(
-              new JtsCoordinate(start._1, start._2),
-              new JtsCoordinate(end._1, end._2),
+              new JtsCoordinate(start.longitude, start.latitude),
+              new JtsCoordinate(end.longitude, end.latitude),
             )
           )
         val indexedLine = new LengthIndexedLine(jtsLine)
@@ -1153,63 +1213,6 @@ object ThermalSegmentBuilder extends LazyLogging {
       cj: ThermalCapacityPerLength,
   )
 
-  /** Determines the effective cross-sectional area of a layer in the 2-D cable
-    * cross-section.
-    *
-    * Uses the area provided with the layer when available. Otherwise, the
-    * annular area between the outer and the inner diameter is used: `pi / 4 *
-    * (dOuter^2 - dInner^2)`. For a solid conductor the inner diameter is zero,
-    * which yields the plain circular area.
-    *
-    * @param innerDiameter
-    *   The inner diameter of the layer.
-    * @param outerDiameter
-    *   The outer diameter of the layer.
-    * @param area
-    *   The optional cross-sectional area provided with the layer.
-    * @return
-    *   The effective cross-sectional area of the layer.
-    */
-  private[ampacity] def crossSectionArea(
-      innerDiameter: Length,
-      outerDiameter: Length,
-      area: Option[Area],
-  ): Area =
-    area.getOrElse {
-      val inner = innerDiameter.toMeters
-      val outer = outerDiameter.toMeters
-      SquareMeters(math.Pi / 4d * (outer * outer - inner * inner))
-    }
-
-  /** Converts the volumetric specific heat capacity of a layer into its thermal
-    * capacity per unit of length (J/(m·K)).
-    *
-    * Multiplies the specific heat capacity in J/(m³·K) by the layer's
-    * cross-sectional area in m² to yield J/(m·K).
-    *
-    * @param specificHeatCapacity
-    *   The volumetric specific heat capacity of the layer material.
-    * @param innerDiameter
-    *   The inner diameter of the layer.
-    * @param outerDiameter
-    *   The outer diameter of the layer.
-    * @param area
-    *   The optional cross-sectional area provided with the layer.
-    * @return
-    *   The thermal capacity of the layer per unit of length.
-    */
-  private[ampacity] def perLengthCapacity(
-      specificHeatCapacity: VolumetricHeatCapacity,
-      innerDiameter: Length,
-      outerDiameter: Length,
-      area: Option[Area],
-  ): ThermalCapacityPerLength = {
-    val crossSection = crossSectionArea(innerDiameter, outerDiameter, area)
-    JoulesPerMeterKelvin(
-      specificHeatCapacity.toJoulesPerCubicMeterKelvin * crossSection.toSquareMeters
-    )
-  }
-
   /** Computes the per-unit-length thermal capacities of the four cable elements
     * of a cable from its layers.
     *
@@ -1225,46 +1228,30 @@ object ThermalSegmentBuilder extends LazyLogging {
   private[ampacity] def calcCableThermalCapacities(
       cable: CableSetup
   ): CableThermalCapacities = {
-    val cc = perLengthCapacity(
+    val cc = calcThermalCapacityCylindrical(
       cable.conductor.volumetricHeatCapacity,
       cable.conductor.innerDiameter,
       cable.conductor.outerDiameter,
-      cable.conductor.area,
     )
-    val dielectricCapacity = JoulesPerMeterKelvin(
-      (cable.layersIsolationElements ++ cable.layersFillerElements)
-        .map(layer =>
-          perLengthCapacity(
-            layer.volumetricHeatCapacity,
-            layer.innerDiameter,
-            layer.outerDiameter,
-            layer.area,
-          ).toJoulesPerMeterKelvin
-        )
-        .sum
+    val dielectricCapacity =
+      sumCylindricalLayerThermalCapacities(
+        cable.layersIsolationElements
+      ) + sumCylindricalLayerThermalCapacities(
+        cable.layersFillerElements
+      )
+    val cs = cable.screenLayer.fold(JoulesPerMeterKelvin(0d))(screen =>
+      calcThermalCapacityCylindrical(
+        screen.volumetricHeatCapacity,
+        screen.innerDiameter,
+        screen.outerDiameter,
+      )
     )
-    val cs = cable.screenLayer match {
-      case Some(screen) =>
-        perLengthCapacity(
-          screen.volumetricHeatCapacity,
-          screen.innerDiameter,
-          screen.outerDiameter,
-          screen.area,
-        )
-      case None => JoulesPerMeterKelvin(0d)
-    }
-    val outerCapacity = JoulesPerMeterKelvin(
-      (cable.layersArmorElements ++ cable.layersJackElements)
-        .map(layer =>
-          perLengthCapacity(
-            layer.volumetricHeatCapacity,
-            layer.innerDiameter,
-            layer.outerDiameter,
-            layer.area,
-          ).toJoulesPerMeterKelvin
-        )
-        .sum
-    )
+    val outerCapacity =
+      sumCylindricalLayerThermalCapacities(
+        cable.layersArmorElements
+      ) + sumCylindricalLayerThermalCapacities(
+        cable.layersJackElements
+      )
     CableThermalCapacities(cc, dielectricCapacity, cs, outerCapacity)
   }
 

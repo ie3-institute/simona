@@ -48,6 +48,7 @@ import edu.ie3.simona.ontology.messages.SchedulerMessage.{
 import edu.ie3.simona.ontology.messages.{Activation, SchedulerMessage}
 import edu.ie3.simona.util.ReceiveDataMap
 import edu.ie3.simona.util.SimonaConstants.FIRST_TICK_IN_SIMULATION
+import edu.ie3.simona.util.Coordinate
 import edu.ie3.util.quantities.PowerSystemUnits
 import edu.ie3.util.scala.collection.immutable.RichMultiMap.MultiMap
 import org.apache.pekko.actor.typed.scaladsl.{ActorContext, Behaviors}
@@ -622,7 +623,7 @@ object GridAgentCoordinator {
           val deploymentsByLine = sg.getRawGrid.getCableDeploymentsByLine
           sg.getRawGrid.getLines.asScala.toSeq.flatMap { lineInput =>
             Option(lineInput.getGeoPosition)
-              .map(_.getCoordinates.toSeq.map(c => (c.x, c.y)))
+              .map(_.getCoordinates.toSeq.map(c => Coordinate(c.y, c.x)))
               .toSeq
               .filter(_.size >= 2)
               .headOption

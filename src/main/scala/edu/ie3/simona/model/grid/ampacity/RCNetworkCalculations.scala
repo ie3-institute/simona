@@ -15,6 +15,7 @@ import edu.ie3.util.quantities.electro.OhmsPerMeter
 import edu.ie3.util.quantities.thermal.{
   KelvinMetersPerWatt,
   ThermalCapacityPerLength,
+  ThermalResistivity,
 }
 import edu.ie3.util.scala.quantities.QuantityConversionUtils.*
 import edu.ie3.util.scala.quantities.SquantsUtils.RichSpecificCapacitance
@@ -110,6 +111,8 @@ object RCNetworkCalculations extends LazyLogging {
         .currentThermalResistivity(temperatureDifference)
         .toSquants
 
+    // TODO DF check this / unused:
+    /*
     val (bedResistivity, cableBed) = currentLineModel.cableBed match {
       case Some(bed) =>
         val bedRes =
@@ -122,8 +125,8 @@ object RCNetworkCalculations extends LazyLogging {
 
     val baseSoilResistivity =
       bedResistivity.getOrElse(effectiveSoilResistivity)
-
     // TODO DF check this
+     */
 
     val soilCapacitance = currentLineModel.thermalCapacityCe
 
@@ -210,19 +213,47 @@ object RCNetworkCalculations extends LazyLogging {
       )
 
     // T4 changes since it depends on losses from neighbouring cables
+    val maxJackDiameter = cableSetup.layersJackElements
+      .map(_.outerDiameter)
+      .maxOption
+      .getOrElse(
+        throw new IllegalArgumentException(
+          "Jack layer expected but not found for thermal resistance to soil calculation"
+        )
+      )
+
+    val cableBed = currentLineModel.cableBed
+
+    val cableBedDerived: Option[(ThermalResistivity, Length, Length, Double)] =
+      cableBed.map { bed =>
+        val bedRes =
+          bed.soilType
+            .currentThermalResistivity(temperatureDifference)
+            .toSquants
+        val (bedRadius, bedCenterDepth) =
+          validateCableBedRadiusAndCenterDepth(
+            bed.width,
+            bed.height,
+            currentLineModel.depthCables,
+          )
+        val lossWeightFactor = calcCableBedLossWeightFactor(
+          cableSetup.layoutFormation,
+          thermalTotalLossesLeadingCable,
+          thermalTotalLossesMiddleCable,
+          thermalTotalLossesLaggingCable,
+        )
+        (bedRes, bedRadius, bedCenterDepth, lossWeightFactor)
+      }
+
+    val baseSoilResistivity =
+      cableBedDerived.map(_._1).getOrElse(effectiveSoilResistivity)
+
     val t4Base = cableSetup.layoutFormation match {
       case LayoutFormation.FlatDistance =>
         calcThermalResistanceToSoilThreeSingleCoreFlatFormationDistance(
           baseSoilResistivity,
           currentLineModel.depthCables,
-          cableSetup.layersJackElements
-            .map(_.outerDiameter)
-            .maxOption
-            .getOrElse(
-              throw new IllegalArgumentException(
-                "Jack layer expected but not found for thermal resistance to soil calculation"
-              )
-            ),
+          maxJackDiameter,
           currentLineModel.distanceCables,
           thermalTotalLossesLeadingCable,
           thermalTotalLossesMiddleCable,
@@ -232,14 +263,7 @@ object RCNetworkCalculations extends LazyLogging {
         calcThermalResistanceToSoilThreeSingleCoreFlatFormationTouching(
           baseSoilResistivity,
           currentLineModel.depthCables,
-          cableSetup.layersJackElements
-            .map(_.outerDiameter)
-            .maxOption
-            .getOrElse(
-              throw new IllegalArgumentException(
-                "Jack layer expected but not found for thermal resistance to soil calculation"
-              )
-            ),
+          maxJackDiameter,
         ) // FIXME DF add tests!
       case LayoutFormation.TrefoilNotTouching => // FIXME DF Check for Trefoil
         throw new IllegalArgumentException(
@@ -249,31 +273,12 @@ object RCNetworkCalculations extends LazyLogging {
         calcThermalResistanceToSoilThreeSingleCoreTrefoilTouching(
           baseSoilResistivity,
           currentLineModel.depthCables,
-          cableSetup.layersJackElements
-            .map(_.outerDiameter)
-            .maxOption
-            .getOrElse(
-              throw new IllegalArgumentException(
-                "Jack layer expected but not found for thermal resistance to soil calculation"
-              )
-            ),
+          maxJackDiameter,
         )
     }
 
-    val t4 = cableBed match {
-      case Some(bed) =>
-        val bedRes =
-          bed.soilType
-            .currentThermalResistivity(temperatureDifference)
-            .toSquants
-        val bedRadius = calcCableBedEquivalentRadius(bed.width, bed.height)
-        val bedCenterDepth = Meters(-currentLineModel.depthCables.toMeters)
-        val lossWeightFactor = calcCableBedLossWeightFactor(
-          cableSetup.layoutFormation,
-          thermalTotalLossesLeadingCable,
-          thermalTotalLossesMiddleCable,
-          thermalTotalLossesLaggingCable,
-        )
+    val t4 = cableBedDerived match {
+      case Some((bedRes, bedRadius, bedCenterDepth, lossWeightFactor)) =>
         val correction = calcCableBedT4OuterCorrection(
           effectiveSoilResistivity,
           bedRes,
@@ -286,14 +291,7 @@ object RCNetworkCalculations extends LazyLogging {
         calcThermalResistanceToSoilNonUniform(
           cableSetup.layoutFormation,
           currentLineModel.depthCables,
-          cableSetup.layersJackElements
-            .map(_.outerDiameter)
-            .maxOption
-            .getOrElse(
-              throw new IllegalArgumentException(
-                "Jack layer expected but not found for thermal resistance to soil calculation"
-              )
-            ),
+          maxJackDiameter,
           currentLineModel.distanceCables,
           thermalTotalLossesLeadingCable,
           thermalTotalLossesMiddleCable,
@@ -404,24 +402,12 @@ object RCNetworkCalculations extends LazyLogging {
         )
       case Some(bed) =>
         // Ten-node network: five cable nodes, two bed cells, and three outer-soil cells.
-        val bedRes =
-          bed.soilType
-            .currentThermalResistivity(temperatureDifference)
-            .toSquants
-        val bedRadius = calcCableBedEquivalentRadius(bed.width, bed.height)
-        val bedCenterDepth = Meters(-currentLineModel.depthCables.toMeters)
-        if bedCenterDepth <= bedRadius then {
-          val message =
-            s"Cable bed center depth $bedCenterDepth must exceed its equivalent radius $bedRadius."
-          logger.error(message)
-          throw new IllegalArgumentException(message)
-        }
-        val lossWeightFactor = calcCableBedLossWeightFactor(
-          cableSetup.layoutFormation,
-          thermalTotalLossesLeadingCable,
-          thermalTotalLossesMiddleCable,
-          thermalTotalLossesLaggingCable,
-        )
+        val (bedRes, bedRadius, bedCenterDepth, lossWeightFactor) =
+          cableBedDerived.getOrElse(
+            throw new IllegalStateException(
+              "Cable bed derivation expected but not found."
+            )
+          )
         val (bedResistance, soilResistance) = calcCableBedT4Split(
           t4Base,
           bedRes,
@@ -430,15 +416,7 @@ object RCNetworkCalculations extends LazyLogging {
           bedRadius,
           lossWeightFactor,
         )
-        val cableOuterRadius =
-          cableSetup.layersJackElements
-            .map(_.outerDiameter)
-            .maxOption
-            .getOrElse(
-              throw new IllegalArgumentException(
-                "Jack layer expected for environmental resistance calculation"
-              )
-            ) / 2d
+        val cableOuterRadius = maxJackDiameter / 2d
         val soilOuterRadius =
           calcSoilModelOuterRadius(bedCenterDepth, bedRadius)
         val cells = calcCableBedEnvironmentalCells(
@@ -555,31 +533,52 @@ object RCNetworkCalculations extends LazyLogging {
         s"RC-Network for short durations has been used. However, the duration of $duration ticks might be of type long duration. Currently used method might be inaccurate but should estimate on the safe side."
       )
 
-    if nodeCount == 5 then
-      LineTemperatures(
-        getNodeTemperature(duration, 0),
-        getNodeTemperature(duration, 1),
-        getNodeTemperature(duration, 2),
-        getNodeTemperature(duration, 3),
-        getNodeTemperature(duration, 4),
-        Celsius(0d),
-        Celsius(0d),
-        Celsius(0d),
-        Celsius(0d),
-        Celsius(0d),
-      )
-    else
-      LineTemperatures(
-        getNodeTemperature(duration, 0),
-        getNodeTemperature(duration, 1),
-        getNodeTemperature(duration, 2),
-        getNodeTemperature(duration, 3),
-        getNodeTemperature(duration, 4),
-        getNodeTemperature(duration, 5),
-        getNodeTemperature(duration, 6),
-        getNodeTemperature(duration, 7),
-        getNodeTemperature(duration, 8),
-        getNodeTemperature(duration, 9),
-      )
+    val nodeTemperatures: Array[Temperature] = Array.tabulate(10) { node =>
+      if node < nodeCount then getNodeTemperature(duration, node)
+      else Celsius(0d)
+    }
+
+    LineTemperatures(
+      nodeTemperatures(0),
+      nodeTemperatures(1),
+      nodeTemperatures(2),
+      nodeTemperatures(3),
+      nodeTemperatures(4),
+      nodeTemperatures(5),
+      nodeTemperatures(6),
+      nodeTemperatures(7),
+      nodeTemperatures(8),
+      nodeTemperatures(9),
+    )
+  }
+
+  /** Calculates the bedRadius and bedCenterDepth from given bed width, bed
+    * height and cable depth. Validates that the calculated bedCenterDepth
+    * exceeds the bedRadius.
+    * @param bedWidth
+    *   The width of the cable bed.
+    * @param bedHeight
+    *   The height of the cable bed.
+    * @param cableDepth
+    *   The depth of the cable.
+    * @return
+    *   A tuple containing the bedRadius and bedCenterDepth.
+    * @throws IllegalArgumentException
+    *   If the calculated bedCenterDepth does not exceed the bedRadius.
+    */
+  private def validateCableBedRadiusAndCenterDepth(
+      bedWidth: Length,
+      bedHeight: Length,
+      cableDepth: Length,
+  ): (Length, Length) = {
+    val bedRadius = calcCableBedEquivalentRadius(bedWidth, bedHeight)
+    val bedCenterDepth = Meters(-cableDepth.toMeters)
+    if bedCenterDepth <= bedRadius then {
+      val message =
+        s"Cable bed center depth $bedCenterDepth must exceed its equivalent radius $bedRadius."
+      logger.error(message)
+      throw new IllegalArgumentException(message)
+    }
+    (bedRadius, bedCenterDepth)
   }
 }

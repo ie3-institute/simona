@@ -384,27 +384,12 @@ object LineSegmentThermalModel {
       cableSetup.conductor.outerDiameter,
     )
 
-    val thermalCapacityCd1 =
-      cableSetup.layersIsolationElements.foldLeft(
-        JoulesPerMeterKelvin(0)
-      ) { (acc, layer) =>
-        acc + calcThermalCapacityCylindrical(
-          layer.volumetricHeatCapacity,
-          layer.innerDiameter,
-          layer.outerDiameter,
-        )
-      }
-    val thermalCapacityCd2 =
-      cableSetup.layersFillerElements.foldLeft(JoulesPerMeterKelvin(0)) {
-        (acc, layer) =>
-          acc + calcThermalCapacityCylindrical(
-            layer.volumetricHeatCapacity,
-            layer.innerDiameter,
-            layer.outerDiameter,
-          )
-      }
-
-    val thermalCapacityCd = thermalCapacityCd1 + thermalCapacityCd2
+    val thermalCapacityCd =
+      sumCylindricalLayerThermalCapacities(
+        cableSetup.layersIsolationElements
+      ) + sumCylindricalLayerThermalCapacities(
+        cableSetup.layersFillerElements
+      )
 
     val thermalCapacityCs =
       cableSetup.screenLayer.fold(JoulesPerMeterKelvin(0d))(layer =>
@@ -415,27 +400,12 @@ object LineSegmentThermalModel {
         )
       )
 
-    val thermalCapacityCj1 =
-      cableSetup.layersArmorElements.foldLeft(JoulesPerMeterKelvin(0)) {
-        (acc, layer) =>
-          acc + calcThermalCapacityCylindrical(
-            layer.volumetricHeatCapacity,
-            layer.innerDiameter,
-            layer.outerDiameter,
-          )
-      }
-
-    val thermalCapacityCj2 =
-      cableSetup.layersJackElements.foldLeft(JoulesPerMeterKelvin(0)) {
-        (acc, layer) =>
-          acc + calcThermalCapacityCylindrical(
-            layer.volumetricHeatCapacity,
-            layer.innerDiameter,
-            layer.outerDiameter,
-          )
-      }
-
-    val thermalCapacityCj = thermalCapacityCj1 + thermalCapacityCj2
+    val thermalCapacityCj =
+      sumCylindricalLayerThermalCapacities(
+        cableSetup.layersArmorElements
+      ) + sumCylindricalLayerThermalCapacities(
+        cableSetup.layersJackElements
+      )
 
     val thermalCapacityCe: ThermalCapacityPerLength =
       lineSegmentModel.soilType.getVolumetricHeatCapacity.toSquantsJoulePerCubicMeterKelvin * SquareMeters(
