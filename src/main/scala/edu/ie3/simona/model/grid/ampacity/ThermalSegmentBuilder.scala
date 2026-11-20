@@ -7,7 +7,6 @@
 package edu.ie3.simona.model.grid.ampacity
 import com.typesafe.scalalogging.LazyLogging
 import edu.ie3.datamodel.models.input.connector.`type`.{
-  CableTypeInput,
   LineTypeInput,
   ConductorInput as JConductorInput,
   LayerInput as JLayerInput,
@@ -41,7 +40,7 @@ import squants.Temperature
 import squants.space.{Area, Length, Millimeters, SquareMeters}
 
 import java.nio.file.{Files, Path, Paths, StandardOpenOption}
-import java.util.UUID
+import java.util.{List as JList, UUID}
 import scala.collection.mutable.{ListBuffer, Set as MutableSet}
 import scala.jdk.CollectionConverters.*
 import scala.jdk.OptionConverters.*
@@ -323,9 +322,7 @@ object ThermalSegmentBuilder extends LazyLogging {
     */
   private[ampacity] def validateCableDeployments(
       subGridContainer: SubGridContainer,
-      deploymentsByLine: scala.collection.Map[UUID, java.util.List[
-        CableDeploymentInput
-      ]],
+      deploymentsByLine: Map[UUID, JList[CableDeploymentInput]],
   ): Unit = {
     if deploymentsByLine.isEmpty then
       throw new GridAgentInitializationException(
@@ -335,7 +332,7 @@ object ThermalSegmentBuilder extends LazyLogging {
     val missingDeployments =
       subGridContainer.getRawGrid.getLines.asScala.toSeq.flatMap { lineInput =>
         Option(lineInput.getType).toSeq.flatMap { lineType =>
-          resolveCableType(lineType).toSeq.flatMap { cableType =>
+          lineType.getCableType.toScala.toSeq.flatMap { cableType =>
             val hasDeployment =
               deploymentsByLine
                 .get(lineInput.getUuid)
@@ -357,18 +354,6 @@ object ThermalSegmentBuilder extends LazyLogging {
       )
   }
 
-  /** Resolves the cable type directly attached to a line type.
-    *
-    * @param lineType
-    *   The line type input.
-    * @return
-    *   An optional [[CableTypeInput]].
-    */
-  private def resolveCableType(
-      lineType: LineTypeInput
-  ): Option[CableTypeInput] =
-    lineType.getCableType.toScala
-
   /** Unwraps an optional value and throws a
     * [[GridAgentInitializationException]] with the given message when the value
     * is absent.
@@ -387,25 +372,6 @@ object ThermalSegmentBuilder extends LazyLogging {
       message: String,
   ): A =
     value.getOrElse(throw new GridAgentInitializationException(message))
-
-  /** Unwraps a squants quantity and throws a
-    * [[GridAgentInitializationException]] with the given message when the value
-    * is absent.
-    *
-    * @param value
-    *   The optional quantity.
-    * @param message
-    *   The exception message for the absent case.
-    * @tparam A
-    *   The squants quantity type.
-    * @return
-    *   The unwrapped quantity.
-    */
-  private[ampacity] def requireQuantity[A <: squants.Quantity[A]](
-      value: Option[A],
-      message: String,
-  ): A =
-    requireValue(value, message)
 
   /** Generates thermal line segments for all lines that have both a cable type
     * and a cable deployment.
@@ -439,7 +405,7 @@ object ThermalSegmentBuilder extends LazyLogging {
       subGridContainer.getRawGrid.getLines.asScala.flatMap { lineInput =>
         // Only build thermal segments if both a cable type and a cable deployment exist
         Option(lineInput.getType).toSeq.flatMap { lineType =>
-          resolveCableType(lineType).toSeq.flatMap { cableTypeInput =>
+          lineType.getCableType.toScala.toSeq.flatMap { cableTypeInput =>
             val deploymentListOpt =
               deploymentsByLine.get(lineInput.getUuid)
             val firstDeploymentOpt = singleDeploymentFor(
@@ -475,11 +441,11 @@ object ThermalSegmentBuilder extends LazyLogging {
                         s"Ampacity build failed: ${e.getMessage} for line ${lineInput.getUuid}"
                       )
               }
-              val cableDepth = requireQuantity(
+              val cableDepth = requireValue(
                 Option(firstDeployment.getDepthCables).map(_.toSquants),
                 s"Ampacity build failed: No cable depth available for line ${lineInput.getUuid}",
               )
-              val cableDistance = requireQuantity(
+              val cableDistance = requireValue(
                 Option(firstDeployment.getDistanceCables).map(_.toSquants),
                 s"Ampacity build failed: No cable distance available for line ${lineInput.getUuid}",
               )
@@ -926,7 +892,7 @@ object ThermalSegmentBuilder extends LazyLogging {
   /** Converts a JTS coordinate (x = longitude, y = latitude) to a
     * [[Coordinate]].
     */
-  private def toCoordinate(c: JtsCoordinate): Coordinate =
+  private[ampacity] def toCoordinate(c: JtsCoordinate): Coordinate =
     Coordinate(c.y, c.x)
 
   /** Computes the minimum geodesic distance in meters between a neighbour line
@@ -941,7 +907,7 @@ object ThermalSegmentBuilder extends LazyLogging {
     * @return
     *   The minimum distance in meters.
     */
-  private def neighbourLineDistanceMeters(
+  private[ampacity] def neighbourLineDistanceMeters(
       neighbourLine: Geometry,
       geom: Geometry,
   ): Double = {
@@ -1028,7 +994,7 @@ object ThermalSegmentBuilder extends LazyLogging {
 
   /** Maps a list of PSDM layer inputs to cable layers.
     */
-  private def layersList(jl: java.util.List[JLayerInput]): List[Layer] =
+  private def layersList(jl: JList[JLayerInput]): List[Layer] =
     jl.asScala.map(mapLayer).toList
 
   private def mapLayer(jl: JLayerInput): Layer = {
@@ -1072,7 +1038,7 @@ object ThermalSegmentBuilder extends LazyLogging {
     */
   private[ampacity] def singleDeploymentFor(
       lineInput: LineInput,
-      deploymentListOpt: Option[java.util.List[CableDeploymentInput]],
+      deploymentListOpt: Option[JList[CableDeploymentInput]],
   ): Option[CableDeploymentInput] =
     deploymentListOpt match {
       case Some(deployments) =>
@@ -1108,7 +1074,7 @@ object ThermalSegmentBuilder extends LazyLogging {
     val runDirOpt: Option[Path] =
       try {
         val stream = Files.list(baseOutputDir)
-        try
+        try {
           val dirs = stream
             .filter(p =>
               Files.isDirectory(p) && p.getFileName.toString.startsWith(
@@ -1121,9 +1087,11 @@ object ThermalSegmentBuilder extends LazyLogging {
           if dirs.nonEmpty then
             Some(dirs.maxBy(p => Files.getLastModifiedTime(p).toMillis))
           else None
-        finally stream.close()
+        } finally stream.close()
       } catch {
-        case _: Exception => None
+        case e: Exception =>
+          logger.error("Failed to determine the run directory: ", e)
+          None
       }
     val runDir = runDirOpt.getOrElse(baseOutputDir.resolve(simulationName))
     val rawOutputDir = runDir.resolve("rawOutputData")
@@ -1174,7 +1142,7 @@ object ThermalSegmentBuilder extends LazyLogging {
     *   Thermal capacity of the dielectric (isolation and filler) per unit of
     *   length.
     * @param cs
-    *   Thermal capacity of the screen (sheath) per unit of length.
+    *   Thermal capacity of the screen per unit of length.
     * @param cj
     *   Thermal capacity of the armor and jacket (outer covering) per unit of
     *   length.
@@ -1203,7 +1171,7 @@ object ThermalSegmentBuilder extends LazyLogging {
     * @return
     *   The effective cross-sectional area of the layer.
     */
-  private def crossSectionArea(
+  private[ampacity] def crossSectionArea(
       innerDiameter: Length,
       outerDiameter: Length,
       area: Option[Area],
@@ -1231,7 +1199,7 @@ object ThermalSegmentBuilder extends LazyLogging {
     * @return
     *   The thermal capacity of the layer per unit of length.
     */
-  private def perLengthCapacity(
+  private[ampacity] def perLengthCapacity(
       specificHeatCapacity: VolumetricHeatCapacity,
       innerDiameter: Length,
       outerDiameter: Length,
