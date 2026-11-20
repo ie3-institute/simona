@@ -119,8 +119,6 @@ final case class ScreenLayer(
   *   Specific electrical capacitance of the cable
   * @param tanDelta
   *   Dielectric loss tangent
-  * @param circulatingLossFactorScreen
-  *   Loss factor for circulating currents in the screen
   * @param eddyCurrentsLossFactorScreen
   *   Loss factor for eddy currents in the screen
   */
@@ -142,6 +140,5 @@ final case class CableSetup(
     proximityEffectCoefficient: Double,
     electricCapacitance: SpecificCapacitance,
     tanDelta: Double,
-    circulatingLossFactorScreen: Double, // Dead field: CableSetup.circulatingLossFactorScreen (CableSetup.scala:147) is never read — calcLossesSheath computes λ′ itself and takes only the eddy factor as a parameter.
     eddyCurrentsLossFactorScreen: Double,
 )

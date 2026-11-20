@@ -356,6 +356,82 @@ class CableLossCalculationsSpec
       }
     }
 
+    "calculate correctly the screen circulating loss factor lambda1' from r, rs, x, xm" in {
+      // With unit conductor losses and a zero eddy factor, calcLossesScreen
+      // returns the derived circulating loss factor lambda1' itself.
+      val cases = Table(
+        (
+          "layoutFormation",
+          "conductorResistance",
+          "screenResistance",
+          "axialDistanceCables",
+          "averageScreenDiameter",
+          "phase",
+          "expectedLambda1Dash",
+        ),
+        (
+          LayoutFormation.TrefoilTouching,
+          9.762868345e-5,
+          6.635010635e-4,
+          0.044,
+          (0.0368 + 0.0386) / 2,
+          "middle",
+          0.0435122656,
+        ), // Cigre TB880 datasheet circulating loss factor
+        (
+          LayoutFormation.FlatDistance,
+          0.0781e-3,
+          0.94692081e-3, // see Anders 1997 Example 7.5
+          2 * 0.0358,
+          0.0312, // see Anders 1997 Example 8.2 p. 159
+          "leading",
+          0.206,
+        ), // Anders 1997 p. 160
+        (
+          LayoutFormation.FlatDistance,
+          0.0781e-3,
+          0.94692081e-3,
+          2 * 0.0358,
+          0.0312,
+          "middle",
+          0.088,
+        ), // Anders 1997 p. 160
+        (
+          LayoutFormation.FlatDistance,
+          0.0781e-3,
+          0.94692081e-3,
+          2 * 0.0358,
+          0.0312,
+          "lagging",
+          0.222,
+        ), // Anders 1997 p. 160
+      )
+
+      forAll(cases) {
+        (
+            layoutFormation,
+            conductorResist,
+            screenResist,
+            axialDistance,
+            averageScreenDia,
+            phase,
+            expectedLambda1Dash,
+        ) =>
+          val lambda1Dash = calcLossesScreen(
+            layoutFormation,
+            OhmsPerMeter(conductorResist),
+            OhmsPerMeter(screenResist),
+            Meters(axialDistance),
+            Meters(averageScreenDia),
+            phase,
+            0.0,
+            WattsPerMeter(1.0),
+          ).toWattsPerMeter
+
+          lambda1Dash should be(expectedLambda1Dash +- 1e-3)
+      }
+    }
+
     "calculate correctly the losses in cable armor" in {
       val cases = Table(
         (

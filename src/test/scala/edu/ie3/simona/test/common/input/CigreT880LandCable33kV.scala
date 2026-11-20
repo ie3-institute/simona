@@ -183,7 +183,6 @@ object CigreT880LandCable33kV {
     1.0,
     FaradsPerKilometer(0.237683304e-6),
     0.004,
-    0.0435122656,
     0.0,
   )
 }

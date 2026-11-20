@@ -469,7 +469,6 @@ object ThermalSegmentBuilder extends LazyLogging {
                 cableTypeInput.getProximityEffectCoefficient,
                 cableTypeInput.getElectricalCapacitance.toSquants,
                 cableTypeInput.getTanDelta,
-                cableTypeInput.getCirculatingLossFactor,
                 cableTypeInput.getEddyCurrentLossFactor,
               )
               val context = SegmentBuildContext(

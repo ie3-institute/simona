@@ -17,7 +17,6 @@ import edu.ie3.simona.model.grid.ampacity.LineThermalModelCalculations.*
 import edu.ie3.simona.model.grid.ampacity.RCNetworkCalculations.*
 import edu.ie3.simona.model.grid.ampacity.SoilThermalResistanceCalculations.*
 import edu.ie3.simona.model.participant.ParticipantModel.ModelState
-import edu.ie3.simona.model.thermal.ThermalThreshold
 import edu.ie3.simona.service.Data
 import edu.ie3.simona.service.Data.SecondaryData.{CurrentVoltage, WeatherData}
 import edu.ie3.simona.util.TickUtil.toDateTime
@@ -535,11 +534,5 @@ object LineSegmentThermalModel {
         )
     }
 
-  }
-
-  object LineModelThreshold {
-    final case class LineModelTemperatureUpperBoundaryReached(
-        override val tick: Long
-    ) extends ThermalThreshold
   }
 }

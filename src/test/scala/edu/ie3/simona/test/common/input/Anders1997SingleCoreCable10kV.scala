@@ -138,7 +138,6 @@ object Anders1997SingleCoreCable10kV {
     1.0,
     FaradsPerKilometer(0.0), // No capacity provided
     0.004,
-    0.09,
     0.0,
   )
 }
