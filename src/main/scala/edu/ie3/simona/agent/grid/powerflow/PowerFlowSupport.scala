@@ -297,19 +297,19 @@ trait PowerFlowSupport {
     *   combined instance
     */
   private def combinePresetData(a: PresetData, b: PresetData): PresetData = {
-    if (a.index != b.index) {
+    if a.index != b.index then {
       throw new DBFSAlgorithmException(
         "Preset Data should only be combined when they map to the same index."
       )
     }
 
-    if (a.nodeType != b.nodeType) {
+    if a.nodeType != b.nodeType then {
       throw new DBFSAlgorithmException(
         "Preset Data combination is only supported for the same node types for now."
       )
     }
 
-    if (math.abs(a.targetVoltage - b.targetVoltage) >= 1e-6) {
+    if math.abs(a.targetVoltage - b.targetVoltage) >= 1e-6 then {
       throw new DBFSAlgorithmException(
         "Nodes to be combined have to be located in the same voltage level."
       )
