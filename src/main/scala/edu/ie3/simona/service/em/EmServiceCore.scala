@@ -286,7 +286,7 @@ case class EmServiceCore(
         log.debug(s"$receiver <- $flexRequest")
 
         receiver match {
-          case ref: ActorRef[FlexRequest] =>
+          case ref: ActorRef[FlexRequest] @unchecked =>
             val flexRequestRef =
               ref.asInstanceOf[ActorRef[FlexRequest]]
             if tick == INIT_SIM_TICK then {
