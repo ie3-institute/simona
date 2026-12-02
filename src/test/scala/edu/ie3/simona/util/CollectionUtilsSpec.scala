@@ -24,6 +24,32 @@ class CollectionUtilsSpec extends UnitSpec {
       isUniqueList(input) shouldBe true
     }
 
+    "of detecting duplicates with listHasDuplicates" in {
+      listHasDuplicates(List("a", "b", "c", "b")) shouldBe true
+      listHasDuplicates(List("a", "b", "c")) shouldBe false
+      listHasDuplicates(List.empty[String]) shouldBe false
+    }
+
+    "of creating an empty option map for the given keys" in {
+      val input = Map(
+        "first" -> List("a", "b"),
+        "second" -> List("c"),
+      )
+
+      emptyOptionMap[String, String, Int](input) shouldBe Map(
+        "first" -> Map("a" -> None, "b" -> None),
+        "second" -> Map("c" -> None),
+      )
+    }
+
+    "of converting nested collections to Java collections" in {
+      val input = Map("key" -> List("a", "b"))
+
+      val result = input.asJava
+
+      result.get("key").asScala.toList shouldBe List("a", "b")
+    }
+
     "of computing the closest key-value pairs, given a map and a key" in {
       val map = Map.from(
         List(

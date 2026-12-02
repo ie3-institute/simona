@@ -294,5 +294,39 @@ class StorageModelSpec
       )
       changeIndicator.changesAtNextActivation shouldBe true
     }
+    
+"throw when determining an operating point without flexibility control" in {
+  val storageModel = createTestModel()
+  val state = StorageModel.StorageState(
+    KilowattHours(50d),
+    tick = 3600L,
+  )
+
+  val exception = intercept[CriticalFailureException] {
+    storageModel.determineOperatingPoint(state)
+  }
+
+  exception.getMessage shouldBe
+    "Storage model cannot calculate operation point without flexibility control."
+}
+
+"create a result from primary data" in {
+  val storageModel = createTestModel()
+  val data = ComplexPower(
+    Kilowatts(12d),
+    Kilovars(3d),
+  )
+
+  val result =
+    storageModel.createPrimaryDataResult(data, dateTime)
+
+  result shouldBe new StorageResult(
+    dateTime,
+    storageModel.uuid,
+    data.p.toMegawatts.asMegaWatt,
+    data.q.toMegavars.asMegaVar,
+    (-1).asPu,
+  )
+}
   }
 }

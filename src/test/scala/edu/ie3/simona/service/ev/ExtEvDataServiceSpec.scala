@@ -742,5 +742,77 @@ class ExtEvDataServiceSpec
       // no response expected
       extEvData.receiveTriggerQueue shouldBe empty
     }
+
+    "return no departing evs for an unregistered evcs" in {
+  val scheduler = TestProbe[SchedulerMessage]("scheduler")
+  val extSimAdapter =
+    TestProbe[ControlResponseMessageFromExt]("extSimAdapter")
+
+  val extEvData = new ExtEvDataConnection()
+  val serviceKey =
+    ScheduleLock.singleKey(TSpawner, scheduler.ref, INIT_SIM_TICK)
+
+  scheduler.expectMessageType[ScheduleActivation]
+
+  val evService =
+    spawn(
+      ExtEvDataService(scheduler.ref, InitExtEvData(extEvData), serviceKey)
+    )
+  extEvData.setActorRefs(evService, extSimAdapter.ref)
+
+  extEvData.sendExtMsg(
+    new RequestDepartingEvs(
+      Map(evcs2UUID -> List(ev1.getUuid).asJava).asJava
+    )
+  )
+
+  extSimAdapter.expectMessage(new ScheduleDataServiceMessage(evService))
+
+  evService ! Activation(0L)
+  scheduler.expectMessage(Completion(evService))
+
+  awaitCond(
+    !extEvData.receiveTriggerQueue.isEmpty,
+    max = 3.seconds,
+  )
+
+  extEvData.receiveTriggerQueue.take() shouldBe new ProvideDepartingEvs(
+    List.empty[EvModel].asJava
+  )
+}
+
+    "terminate if the initial arriving-ev message has no next tick" in {
+  val scheduler = TestProbe[SchedulerMessage]("scheduler")
+  val extSimAdapter =
+    TestProbe[ControlResponseMessageFromExt]("extSimAdapter")
+
+  val extEvData = new ExtEvDataConnection()
+  val serviceKey =
+    ScheduleLock.singleKey(TSpawner, scheduler.ref, INIT_SIM_TICK)
+
+  scheduler.expectMessageType[ScheduleActivation]
+
+  val evService =
+    spawn(
+      ExtEvDataService(scheduler.ref, InitExtEvData(extEvData), serviceKey)
+    )
+  extEvData.setActorRefs(evService, extSimAdapter.ref)
+
+  extEvData.sendExtMsg(
+    new ProvideArrivingEvs(
+      Map.empty[UUID, java.util.List[EvModel]].asJava,
+      OptionalLong.empty(),
+    )
+  )
+
+  extSimAdapter.expectMessage(new ScheduleDataServiceMessage(evService))
+
+  evService ! Activation(INIT_SIM_TICK)
+
+  val deathWatch = createTestProbe("deathWatch")
+  deathWatch.expectTerminated(evService.ref)
+}
   }
+
+  
 }
