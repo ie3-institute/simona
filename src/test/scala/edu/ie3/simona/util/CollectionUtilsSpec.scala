@@ -11,6 +11,8 @@ import edu.ie3.simona.util.CollectionUtils.*
 import squants.Each
 import squants.Dimensionless
 
+import scala.jdk.CollectionConverters.ListHasAsScala
+
 class CollectionUtilsSpec extends UnitSpec {
 
   "The collection utils are capable" should {
@@ -80,5 +82,4 @@ class CollectionUtilsSpec extends UnitSpec {
       returnedSequence3 shouldBe Seq((Each(3d), Each(8d)))
     }
   }
-
 }
