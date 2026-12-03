@@ -30,6 +30,7 @@ import edu.ie3.simona.agent.grid.powerflow.{
 }
 import edu.ie3.simona.agent.grid.{GridAgent, GridResultsSupport}
 import edu.ie3.simona.config.SimonaConfig
+import edu.ie3.simona.exceptions.agent.DBFSAlgorithmException
 import edu.ie3.simona.model.grid.{GridModel, RefSystem, VoltageLimits}
 import edu.ie3.simona.test.common.model.grid.{
   BasicGridWithSwitches,
@@ -350,6 +351,81 @@ class PowerFlowSupportSpec
             // angles are not reliable enough with such small magnitudes
           }
 
+      }
+    }
+
+    "throw if a node is missing from the UUID-to-index map" in {
+      val (gridModel, receivedValueStore) = TestData.onlyHV
+      val missingUuid = gridModel.gridComponents.nodes.head.uuid
+      val incompleteMap = gridModel.nodeUuidToIndexMap - missingUuid
+
+      intercept[RuntimeException] {
+        composeOperatingPoint(
+          gridModel.gridComponents.nodes,
+          gridModel.gridComponents.transformers,
+          gridModel.gridComponents.transformers3w,
+          incompleteMap,
+          receivedValueStore,
+          gridModel.mainRefSystem,
+          targetVoltageFromReceivedData = false,
+        )
+      }
+    }
+
+    "throw if no slack node is present" in {
+      val (gridModel, receivedValueStore) = TestData.onlyHV
+      val nodesWithoutSlack =
+        gridModel.gridComponents.nodes.filterNot(_.isSlack)
+
+      intercept[DBFSAlgorithmException] {
+        composeOperatingPoint(
+          nodesWithoutSlack,
+          gridModel.gridComponents.transformers,
+          gridModel.gridComponents.transformers3w,
+          gridModel.nodeUuidToIndexMap,
+          receivedValueStore,
+          gridModel.mainRefSystem,
+          targetVoltageFromReceivedData = false,
+        )
+      }
+    }
+
+    "throw if a slack voltage is missing" in {
+      val (gridModel, _) = TestData.onlyHV
+      val storeWithoutSlackVoltage =
+        ReceivedValuesStore.empty(Map.empty, Map.empty, Set.empty)
+
+      intercept[RuntimeException] {
+        composeOperatingPoint(
+          gridModel.gridComponents.nodes,
+          gridModel.gridComponents.transformers,
+          gridModel.gridComponents.transformers3w,
+          gridModel.nodeUuidToIndexMap,
+          storeWithoutSlackVoltage,
+          gridModel.mainRefSystem,
+        )
+      }
+    }
+
+    "throw if no epsilon is provided to Newton-Raphson" in {
+      val (gridModel, receivedValueStore) = TestData.onlyHV
+      val (operatingPoint, slackNodeVoltages) = composeOperatingPoint(
+        gridModel.gridComponents.nodes,
+        gridModel.gridComponents.transformers,
+        gridModel.gridComponents.transformers3w,
+        gridModel.nodeUuidToIndexMap,
+        receivedValueStore,
+        gridModel.mainRefSystem,
+        targetVoltageFromReceivedData = false,
+      )
+
+      intercept[DBFSAlgorithmException] {
+        newtonRaphsonPF(
+          gridModel,
+          50,
+          operatingPoint,
+          slackNodeVoltages,
+        )(Vector.empty)
       }
     }
   }
