@@ -8,8 +8,6 @@ package edu.ie3.simona.model.grid.ampacity
 
 import edu.ie3.simona.exceptions.agent.GridAgentInitializationException
 import edu.ie3.simona.util.Coordinate
-import edu.ie3.util.geo.GeoUtils
-import org.locationtech.jts.geom.{Geometry, Point, Coordinate as JtsCoordinate}
 
 import java.util.UUID
 
