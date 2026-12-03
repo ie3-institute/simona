@@ -1310,6 +1310,20 @@ class ThermalSegmentBuilderSpec extends UnitSpec with Matchers {
     }
   }
 
+  "ThermalSegmentBuilder.haversineDistanceMeters" should {
+    "return zero for identical coordinates" in {
+      val a = new JtsCoordinate(10.0, 51.0)
+      ThermalSegmentBuilder.haversineDistanceMeters(a, a) shouldBe 0.0
+    }
+
+    "return the geodesic distance in meters for two distinct coordinates" in {
+      val a = new JtsCoordinate(10.0, 51.0)
+      val b = new JtsCoordinate(10.0, 51.001)
+      val result = ThermalSegmentBuilder.haversineDistanceMeters(a, b)
+      // ~111 m per degree of latitude
+      result should be(111.0 +- 1.0)
+    }
+  }
   "SoilThermalResistanceCalculations.sumCylindricalLayerThermalCapacities" should {
     "return zero for an empty layer sequence" in {
       val result =

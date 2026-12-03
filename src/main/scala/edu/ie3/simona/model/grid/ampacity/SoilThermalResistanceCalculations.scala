@@ -7,6 +7,11 @@
 package edu.ie3.simona.model.grid.ampacity
 
 import com.typesafe.scalalogging.LazyLogging
+import edu.ie3.simona.model.grid.ampacity.LineThermalModelCalculations.PI_OVER_FOUR
+import edu.ie3.util.quantities.thermal.{
+  JoulesPerMeterKelvin,
+  ThermalCapacityPerLength,
+  VolumetricHeatCapacity,
 import edu.ie3.datamodel.models.input.SoilType
 import edu.ie3.simona.model.grid.ampacity.LineThermalModelCalculations.{
   PI_OVER_FOUR,
@@ -19,6 +24,7 @@ import edu.ie3.util.quantities.energy.PowerPerLength
 import edu.ie3.util.quantities.thermal.*
 import edu.ie3.util.scala.quantities.QuantityConversionUtils.*
 import squants.Meters
+import squants.space.{Length, SquareMeters}
 import squants.space.*
 import tech.units.indriya.ComparableQuantity
 
@@ -30,6 +36,8 @@ import scala.math.*
   */
 object SoilThermalResistanceCalculations extends LazyLogging {
 
+  /** Calculates the equivalent radius of a rectangular cable bed cross-section
+    * according to Anders (1997), Eq. (9.61).
   /** Calculates the thermal resistivity between the cable layers and the
     * surrounding soil for a single cable (e.g. Three-Core-Cable)
     * @param specificThermalResistivityGround
@@ -43,6 +51,22 @@ object SoilThermalResistanceCalculations extends LazyLogging {
     *   The thermal resistance between cable and its surrounding soil in Kelvin
     *   * Meter / Watt per unit cable length.
     */
+  def calcCableBedEquivalentRadius(
+      width: Length,
+      height: Length,
+  ): Length = {
+    val x = math.min(width.toMeters, height.toMeters)
+    val y = math.max(width.toMeters, height.toMeters)
+    val ratio = y / x
+    if ratio >= 3.0 then
+      throw new IllegalArgumentException(
+        s"Analytical equivalent radius is only valid for y/x < 3, but got y/x = $ratio. " +
+          s"This case is not supported."
+      )
+    val lnRb =
+      (x / (2 * y)) * (4 / Pi - x / y) * log(1 + (y * y) / (x * x)) + log(x / 2)
+    Meters(exp(lnRb))
+  }
   def calcThermalResistanceToSoilSingleCable(
       specificThermalResistivityGround: ThermalResistivity,
       depthCable: Length,
@@ -53,6 +77,14 @@ object SoilThermalResistanceCalculations extends LazyLogging {
       cableDiameter,
     )
 
+  /** Calculates the thermal capacity per length unit for a cylindrical area.
+    *
+    * @param volumetricHeatCapacityMaterial
+    *   The volumetric heat capacity of the material.
+    * @param innerDiameter
+    *   The inner diameter of the cylindrical layer.
+    * @param outerDiameter
+    *   The outer diameter of the cylindrical layer.
   /** Calculates the geometrical factor of the single core cable to its mirrored
     * (Kennelly method).
     * @param depthCable
@@ -60,6 +92,7 @@ object SoilThermalResistanceCalculations extends LazyLogging {
     * @param cableDiameter
     *   The outer diameter of the cable.
     * @return
+    *   The thermal capacity per unit of length.
     *   The thermal resistance between cable and its surrounding soil in Kelvin
     *   * Meter / Watt per unit cable length.
     */
@@ -265,6 +298,11 @@ object SoilThermalResistanceCalculations extends LazyLogging {
   }
 
   /** Sums the [[calcThermalCapacityCylindrical]] of a sequence of cable layers.
+    *
+    * @param layers
+    *   The sequence of cable layers.
+    * @return
+    *   The summed thermal capacity per unit of length.
     */
   def sumCylindricalLayerThermalCapacities(
       layers: Iterable[Layer]
