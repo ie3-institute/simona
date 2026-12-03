@@ -125,7 +125,7 @@ trait CongestionTestBaseData
       congestionSimonaConfig,
       3600,
       congestionStartTime,
-      CongestionEndTime,
+      congestionEndTime,
     )
 
   def behaviorWithContextAndBuffer(
