@@ -48,7 +48,7 @@ trait CongestionTestBaseData
     with TestSpawnerTyped {
   this: ActorTestKitBase =>
 
-  override protected val congestionTypesafeConfig = ConfigFactory
+  protected val congestionTypesafeConfig = ConfigFactory
     .parseString(
       """
       |simona.congestionManagement.enableDetection = true
@@ -71,11 +71,11 @@ trait CongestionTestBaseData
     )
     .resolve()
 
-  override protected val congestionSimonaConfig: SimonaConfig = SimonaConfig(
+  protected val congestionSimonaConfig: SimonaConfig = SimonaConfig(
     congestionTypesafeConfig
   )
-  override protected val congestionStartTime = simonaConfig.time.simStartTime
-  override protected val congestionEndTime = simonaConfig.time.simEndTime
+  protected val congestionStartTime = simonaConfig.time.simStartTime
+  protected val congestionEndTime = simonaConfig.time.simEndTime
 
   protected val refSystem: RefSystem = RefSystem(
     Megawatts(600d),
