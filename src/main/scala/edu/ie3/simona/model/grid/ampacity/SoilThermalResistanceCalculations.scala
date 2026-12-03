@@ -71,6 +71,62 @@ object SoilThermalResistanceCalculations extends LazyLogging {
     log(normalizationFactor + sqrt(pow(normalizationFactor, 2) - 1))
   }
 
+  /** Calculates the external thermal resistance T4 of a single cable with a dry
+    * zone around it using the two-layer soil model. The dry zone between the
+    * cable outer surface and the boundary isotherm and the wet zone between the
+    * boundary isotherm and the ground surface are modeled as two series
+    * resistances, T4 = (rhoSoilDry / 2pi) * (ln(k) - ln(k_P)) + (rhoSoilWet /
+    * 2pi) * ln(k_P), where ln(k_P) = 2pi * delta_thetaSoilDry / (rhoSoilWet *
+    * W) is derived from the limit over-temperature delta_theta_ET and the total
+    * loss per unit length W of the cable.
+    *
+    * @param soilType
+    *   The soil type providing the wet and dry specific thermal resistivities
+    *   and the limit over-temperature delta_theta_ET.
+    * @param depthCable
+    *   The laying depth of the cable.
+    * @param cableDiameter
+    *   The outer diameter of the cable.
+    * @param losses
+    *   The total thermal loss per unit length W of the cable.
+    * @return
+    *   The external thermal resistance between cable outer surface and soil in
+    *   Kelvin * Meter / Watt per unit cable length.
+    */
+  def calcThermalResistanceToSoilDryZone(
+      soilType: SoilType,
+      depthCable: Length,
+      cableDiameter: Length,
+      losses: PowerPerLength,
+  ): ThermalResistivity = {
+    val w = losses.toWattsPerMeter
+    if w <= 0 then {
+      val message =
+        s"The total loss of the cable must be positive, but was $losses."
+      logger.error(message)
+      throw new IllegalArgumentException(message)
+    }
+
+    val rhoSoilWet =
+      soilType.getThermalResistivityWet.toSquants.toKelvinMetersPerWatt
+    val rhoSoilDry =
+      soilType.getThermalResistivityDry.toSquants.toKelvinMetersPerWatt
+    val deltaThetaSoilDry =
+      soilType.getCriticalTemperatureDifference.toSquants.inCelsius.value
+
+    val lnK = calcGeometricFactor(depthCable, cableDiameter)
+    val lnKp = (TWO_PI * deltaThetaSoilDry) / (rhoSoilWet * w)
+    if lnKp >= lnK then {
+      throw new IllegalArgumentException(
+        s"The boundary isotherm of the dry zone exceeds the cable position (ln(k_P) = $lnKp, ln(k) = $lnK). No dry zone can form for the given losses, falling back to the wet soil resistance."
+      )
+    }
+
+    KelvinMetersPerWatt(
+      (rhoSoilDry / TWO_PI) * (lnK - lnKp) + (rhoSoilWet / TWO_PI) * lnKp
+    )
+  }
+
   /** Calculates the thermal resistivity of the middle single core cable
     * (hottest cable) for a flat formation of three single core cables. Cable
     * formation: (A) --- (B) --- (C). Reference Anders Rating of electric power

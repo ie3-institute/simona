@@ -137,7 +137,7 @@ final case class LineSegmentThermalModel(
       lineTemperatures: LineTemperatures,
       groundTemperature: Temperature,
   ): Boolean = {
-    val cableOuterTemperature = lineTemperatures.currentLineTemp4
+    val cableOuterTemperature = lineTemperatures.currentLineTemp5
     cableOuterTemperature - groundTemperature >= this.soilType.getCriticalTemperatureDifference.toSquants
   }
 

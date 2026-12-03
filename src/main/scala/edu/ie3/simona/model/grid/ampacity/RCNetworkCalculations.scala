@@ -102,7 +102,7 @@ object RCNetworkCalculations extends LazyLogging {
     val cableSetup = state.cableSetup
 
     val temperatureDifference = Quantities.getQuantity(
-      (state.lineTemperatures.currentLineTemp4 - groundTemperature).toCelsiusDegrees,
+      (state.lineTemperatures.currentLineTemp5 - groundTemperature).toCelsiusDegrees,
       CELSIUS,
     )
 
@@ -277,29 +277,38 @@ object RCNetworkCalculations extends LazyLogging {
         )
     }
 
-    val t4 = cableBedDerived match {
-      case Some((bedRes, bedRadius, bedCenterDepth, lossWeightFactor)) =>
-        val correction = calcCableBedT4OuterCorrection(
-          effectiveSoilResistivity,
-          bedRes,
-          bedCenterDepth,
-          bedRadius,
-          lossWeightFactor,
-        )
-        t4Base + correction
-      case None =>
-        calcThermalResistanceToSoilNonUniform(
-          cableSetup.layoutFormation,
+    val t4 =
+      if state.dryZoneActive then
+        calcThermalResistanceToSoilDryZone(
+          currentLineModel.soilType,
           currentLineModel.depthCables,
           maxJackDiameter,
-          currentLineModel.distanceCables,
-          thermalTotalLossesLeadingCable,
           thermalTotalLossesMiddleCable,
-          thermalTotalLossesLaggingCable,
-          currentLineModel.soilLayers,
-          temperatureDifference,
-        ).getOrElse(t4Base)
-    }
+        )
+      else
+        cableBedDerived match {
+          case Some((bedRes, bedRadius, bedCenterDepth, lossWeightFactor)) =>
+            val correction = calcCableBedT4OuterCorrection(
+              effectiveSoilResistivity,
+              bedRes,
+              bedCenterDepth,
+              bedRadius,
+              lossWeightFactor,
+            )
+            t4Base + correction
+          case None =>
+            calcThermalResistanceToSoilNonUniform(
+              cableSetup.layoutFormation,
+              currentLineModel.depthCables,
+              maxJackDiameter,
+              currentLineModel.distanceCables,
+              thermalTotalLossesLeadingCable,
+              thermalTotalLossesMiddleCable,
+              thermalTotalLossesLaggingCable,
+              currentLineModel.soilLayers,
+              temperatureDifference,
+            ).getOrElse(t4Base)
+        }
 
     /* Split Capacitance with van-Wormer Coefficient */
     val (

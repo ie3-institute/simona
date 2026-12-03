@@ -6,17 +6,23 @@
 
 package edu.ie3.simona.model.grid.ampacity
 
+import edu.ie3.simona.model.grid.ampacity.CableLossCalculations.*
 import edu.ie3.simona.model.grid.ampacity.LineSegmentThermalModel.LineState
+import edu.ie3.simona.model.grid.ampacity.RCNetworkCalculations.createAndCalcRCNetworkMvCableShortDuration
+import edu.ie3.simona.model.grid.ampacity.SoilThermalResistanceCalculations.*
 import edu.ie3.simona.service.Data.SecondaryData.CurrentVoltage
 import edu.ie3.simona.test.common.input.LineSegmentThermalModelInputData
 import edu.ie3.simona.test.common.{UnitSpec, WeatherTestData}
 import edu.ie3.util.scala.quantities.QuantityConversionUtils.*
+import edu.ie3.util.scala.quantities.SquantsUtils.RichSpecificCapacitance
 import org.scalatest.matchers.should.Matchers
-import squants.electro.Kilovolts
+import squants.electro.{Kilovolts, Volts}
 import squants.energy.{KilowattHours, Kilowatts}
 import squants.space.SquareMeters
 import squants.thermal.Celsius
 import squants.{Amperes, Energy, Kelvin, Meters, Power, Temperature}
+
+import scala.math.sqrt
 
 class LineSegmentThermalModelSpec
     extends UnitSpec
@@ -284,5 +290,121 @@ class LineSegmentThermalModelSpec
       initialized.thermalCapacityCb shouldBe volumetricHeatCapacity * bedArea
     }
 
+    "activate the dry zone when the cable outer surface exceeds the limit over-temperature" in {
+      val groundTemperature = Celsius(20d)
+      val state = LineSegmentThermalModel.initState(
+        cigreT880LandCable33kVCableSetup,
+        cigreLandCable33kVLineSegmentThermalModel,
+        groundTemperature,
+      )
+
+      val updatedState =
+        cigreLandCable33kVLineSegmentThermalModel.determineState(
+          72000L,
+          state,
+          Amperes(537d),
+          defaultSimulationStart,
+        )
+
+      updatedState.dryZoneActive shouldBe true
+    }
+
+    "keep the dry zone inactive when the cable outer surface stays below the limit over-temperature" in {
+      val groundTemperature = Celsius(20d)
+      val state = LineSegmentThermalModel.initState(
+        cigreT880LandCable33kVCableSetup,
+        cigreLandCable33kVLineSegmentThermalModel,
+        groundTemperature,
+      )
+
+      val updatedState =
+        cigreLandCable33kVLineSegmentThermalModel.determineState(
+          3600L,
+          state,
+          Amperes(0d),
+          defaultSimulationStart,
+        )
+
+      updatedState.dryZoneActive shouldBe false
+    }
+
+    "use the two-layer dry zone resistance in the stationary cable outer surface temperature" in {
+      val tick = 100000000L
+      val groundTemperature = Celsius(20d)
+      val current = Amperes(537.46)
+      val model = cigreLandCable33kVLineSegmentThermalModel
+      val stateWithDryZone = LineSegmentThermalModel
+        .initState(
+          cigreT880LandCable33kVCableSetup,
+          model,
+          groundTemperature,
+        )
+        .copy(dryZoneActive = true)
+      val cableSetup = cigreT880LandCable33kVCableSetup
+      val cableOuterDiameter =
+        cableSetup.layersJackElements.map(_.outerDiameter).maxOption match {
+          case Some(diameter) => diameter
+          case None => fail("Jack layer expected for the thermal model")
+        }
+      val screenLayer = cableSetup.screenLayer match {
+        case Some(layer) => layer
+        case None => fail("Screen layer expected for sheath loss calculation")
+      }
+
+      val stationary = createAndCalcRCNetworkMvCableShortDuration(
+        tick,
+        stateWithDryZone,
+        current,
+        groundTemperature,
+      )
+
+      val phaseToGroundVoltage =
+        Volts(stateWithDryZone.currentVoltage.toVolts / sqrt(3))
+      val acResistance = calcAcResistance(
+        cableSetup.specificElectricResistance,
+        cableSetup.conductor.material.getElectricalResistivityTemperatureCoefficient,
+        cableSetup,
+        model.distanceCables,
+      )
+      val conductorLosses = calcLossesConductor(acResistance, current)
+      val dielectricLosses =
+        cableSetup.electricCapacitance.calculateSpecificDielectricLosses(
+          phaseToGroundVoltage,
+          cableSetup.frequency,
+          cableSetup.tanDelta,
+        )
+      val acResistanceSheath = calcAcResistanceScreen(
+        Some(screenLayer),
+        stateWithDryZone.lineTemperatures.currentLineTemp3,
+      )
+      val sheathAverageDiameter =
+        (screenLayer.innerDiameter + screenLayer.outerDiameter) / 2
+      val sheathLosses = calcLossesScreen(
+        cableSetup.layoutFormation,
+        acResistance,
+        acResistanceSheath,
+        model.distanceCables,
+        sheathAverageDiameter,
+        "middle",
+        cableSetup.eddyCurrentsLossFactorScreen,
+        conductorLosses,
+      )
+      val lossesPerCable =
+        conductorLosses + dielectricLosses + sheathLosses
+      val dryZoneResistance = calcThermalResistanceToSoilDryZone(
+        model.soilType,
+        model.depthCables,
+        cableOuterDiameter,
+        lossesPerCable,
+      )
+
+      val expectedCableSurfaceTemperature =
+        groundTemperature + Celsius(
+          lossesPerCable.toWattsPerMeter * dryZoneResistance.toKelvinMetersPerWatt
+        )
+      stationary.currentLineTemp5 should approximate(
+        expectedCableSurfaceTemperature
+      )
+    }
   }
 }

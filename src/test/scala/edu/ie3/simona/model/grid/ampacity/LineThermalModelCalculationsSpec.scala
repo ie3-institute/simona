@@ -461,6 +461,82 @@ class LineThermalModelCalculationsSpec
     }
   }
 
+  "return the correct two-layer soil thermal resistance for a cable with a dry zone" in {
+    val cases = Table(
+      ("lossesPerMeter", "expectedRes"),
+      (100.0, 1.5730026999220272),
+      (200.0, 1.6855026999220273),
+    )
+
+    forAll(cases) { (lossesPerMeter, expectedRes) =>
+      val losses = WattsPerMeter(lossesPerMeter)
+      val expectedThermalResistance = KelvinMetersPerWatt(expectedRes)
+
+      val actual = calcThermalResistanceToSoilDryZone(
+        defaultSoilType,
+        Meters(-1.0),
+        Millimeters(43.6),
+        losses,
+      )
+
+      actual should approximate(expectedThermalResistance)
+    }
+  }
+
+  "return the uniform soil resistance as the dry zone resistance if wet and dry resistivities are equal" in {
+    val uniformSoilType = new SoilType(
+      UUID.randomUUID(),
+      "uniformSoil",
+      Quantities.getQuantity(1.0, KELVIN_METRE_PER_WATT),
+      Quantities.getQuantity(1.0, KELVIN_METRE_PER_WATT),
+      Quantities.getQuantity(1.0, JOULE_PER_CUBIC_METRE_KELVIN),
+      Quantities.getQuantity(15.0, CELSIUS),
+    )
+
+    val actual = calcThermalResistanceToSoilDryZone(
+      uniformSoilType,
+      Meters(-1.0),
+      Millimeters(43.6),
+      WattsPerMeter(100.0),
+    )
+
+    val expected = calcThermalResistanceToSoilSingleCable(
+      KelvinMetersPerWatt(1.0),
+      Meters(-1.0),
+      Millimeters(43.6),
+    )
+
+    actual should approximate(expected)
+  }
+
+  "increase the dry zone thermal resistance for higher losses" in {
+    val lowerLossesRes = calcThermalResistanceToSoilDryZone(
+      defaultSoilType,
+      Meters(-1.0),
+      Millimeters(43.6),
+      WattsPerMeter(100.0),
+    )
+    val higherLossesRes = calcThermalResistanceToSoilDryZone(
+      defaultSoilType,
+      Meters(-1.0),
+      Millimeters(43.6),
+      WattsPerMeter(200.0),
+    )
+
+    higherLossesRes should be > lowerLossesRes
+  }
+
+  "throw an exception for a non-positive dry zone loss" in {
+    an[IllegalArgumentException] should be thrownBy {
+      calcThermalResistanceToSoilDryZone(
+        defaultSoilType,
+        Meters(-1.0),
+        Millimeters(43.6),
+        WattsPerMeter(0.0),
+      )
+    }
+  }
+
   "return all correct thermal resistance for T4 / soil for three single core cables in flat formation" in {
 
     val cases = Table(
