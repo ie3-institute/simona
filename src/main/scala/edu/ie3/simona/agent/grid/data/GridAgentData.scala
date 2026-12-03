@@ -12,6 +12,7 @@ import edu.ie3.simona.agent.EnvironmentRefs
 import edu.ie3.simona.agent.grid.*
 import edu.ie3.simona.agent.grid.GridAgent.Message
 import edu.ie3.simona.agent.grid.GridAgentMessages.*
+import edu.ie3.simona.agent.grid.GridAgentMessages.Responses.ExchangePower
 import edu.ie3.simona.agent.grid.powerflow.{
   PowerFlowParams,
   ReceivedValuesStore,
