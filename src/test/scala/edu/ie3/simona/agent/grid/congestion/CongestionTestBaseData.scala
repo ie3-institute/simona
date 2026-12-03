@@ -48,7 +48,7 @@ trait CongestionTestBaseData
     with TestSpawnerTyped {
   this: ActorTestKitBase =>
 
-  override protected lazy val typesafeConfig = ConfigFactory
+  override protected val congestionTypesafeConfig = ConfigFactory
     .parseString(
       """
       |simona.congestionManagement.enableDetection = true
@@ -71,11 +71,11 @@ trait CongestionTestBaseData
     )
     .resolve()
 
-  override protected lazy val simonaConfig: SimonaConfig = SimonaConfig(
-    typesafeConfig
+  override protected val congestionSimonaConfig: SimonaConfig = SimonaConfig(
+    congestionTypesafeConfig
   )
-  override protected lazy val startTime = simonaConfig.time.simStartTime
-  override protected lazy val endTime = simonaConfig.time.simEndTime
+  override protected val congestionStartTime = simonaConfig.time.simStartTime
+  override protected val congestionEndTime = simonaConfig.time.simEndTime
 
   protected val refSystem: RefSystem = RefSystem(
     Megawatts(600d),
@@ -122,10 +122,10 @@ trait CongestionTestBaseData
     GridAgentConstantData(
       gridAgentCoordinator.ref,
       environmentRefs,
-      simonaConfig,
+      congestionSimonaConfig,
       3600,
-      startTime,
-      endTime,
+      congestionStartTime,
+      CongestionEndTime,
     )
 
   def behaviorWithContextAndBuffer(
