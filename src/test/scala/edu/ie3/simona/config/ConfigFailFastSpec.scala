@@ -559,20 +559,18 @@ class ConfigFailFastSpec extends UnitSpec {
         "let a valid uniform config pass if only default config is given" in {
           val participantModelConfig = ConfigFactory.parseString(
             """simona.runtime.participant.load = {
-              |  defaultConfig = {
-              |    uuids = ["default"]
-              |    scaling = 1.0
-              |    modelBehaviour = "fix"
-              |    reference = "power"
-              |  }
+              |  calculateMissingReactivePowerWithModel = false
+              |  uuids = ["default"]
+              |  scaling = 1.0
+              |  modelBehaviour = "fix"
+              |  reference = "power"
               |  individualConfigs = []
               |}
               |
               |simona.runtime.participant.fixedFeedIn = {
-              |  defaultConfig = {
-              |     uuids = ["default"]
-              |     scaling = 1.0
-              |  }
+              |  calculateMissingReactivePowerWithModel = false
+              |  uuids = ["default"]
+              |  scaling = 1.0
               |  individualConfigs = []
               |}""".stripMargin
           )
@@ -590,16 +588,14 @@ class ConfigFailFastSpec extends UnitSpec {
         "let a valid config with specific load and fixed feed in model config pass" in {
           val loadModelConfig = ConfigFactory.parseString(
             """simona.runtime.participant.load = {
-              |  defaultConfig = {
-              |    calculateMissingReactivePowerWithModel = false
-              |    uuids = ["default"]
-              |    scaling = 1.0
-              |    modelBehaviour = "fix"
-              |    reference = "power"
-              |  }
+              |  calculateMissingReactivePowerWithModel = false
+              |  uuids = ["default"]
+              |  scaling = 1.0
+              |  modelBehaviour = "fix"
+              |  reference = "power"
               |  individualConfigs = [
               |    {
-              |     calculateMissingReactivePowerWithModel = false
+              |      calculateMissingReactivePowerWithModel = false
               |      uuids = ["49f250fa-41ff-4434-a083-79c98d260a76"]
               |      scaling = 1.3
               |      modelBehaviour = "profile"
@@ -609,16 +605,14 @@ class ConfigFailFastSpec extends UnitSpec {
               |}
               |
               |simona.runtime.participant.fixedFeedIn = {
-              |  defaultConfig = {
-              |       calculateMissingReactivePowerWithModel = false
-              |       uuids = ["default"]
-              |       scaling = 1.0
-              |  }
+              |  calculateMissingReactivePowerWithModel = false
+              |  uuids = ["default"]
+              |  scaling = 1.0
               |  individualConfigs = [
               |    {
-              |       calculateMissingReactivePowerWithModel = false
-              |       uuids = ["49f250fa-41ff-4434-a083-79c98d260a76"]
-              |       scaling = 1.3
+              |      calculateMissingReactivePowerWithModel = false
+              |      uuids = ["49f250fa-41ff-4434-a083-79c98d260a76"]
+              |      scaling = 1.3
               |    }
               |  ]
               |}""".stripMargin
@@ -637,42 +631,38 @@ class ConfigFailFastSpec extends UnitSpec {
         "let a valid list of load and fixed feed in individual configs pass" in {
           val loadModelConfig = ConfigFactory.parseString(
             """simona.runtime.participant.load = {
-              |  defaultConfig = {
-              |    calculateMissingReactivePowerWithModel = false
-              |    uuids = ["default"]
-              |    scaling = 1.0
-              |    modelBehaviour = "fix"
-              |    reference = "power"
-              |  }
+              |  calculateMissingReactivePowerWithModel = false
+              |  uuids = ["default"]
+              |  scaling = 1.0
+              |  modelBehaviour = "fix"
+              |  reference = "power"
               |  individualConfigs = [
               |    {
-              |     calculateMissingReactivePowerWithModel = false
+              |      calculateMissingReactivePowerWithModel = false
               |      uuids = ["49f250fa-41ff-4434-a083-79c98d260a76"]
               |      scaling = 1.3
               |      modelBehaviour = "profile"
               |      reference = "power"
               |    },
               |    {
-              |     calculateMissingReactivePowerWithModel = false
+              |      calculateMissingReactivePowerWithModel = false
               |      uuids = ["fb8f1443-1843-4ecd-a94a-59be8148397f"]
               |      scaling = 1.5
               |      modelBehaviour = "profile"
               |      reference = "energy"
-              |      }
+              |    }
               |  ]
               |}
               |
               |simona.runtime.participant.fixedFeedIn = {
-              |  defaultConfig = {
-              |     calculateMissingReactivePowerWithModel = false
-              |     uuids = ["default"]
-              |     scaling = 1.0
-              |  }
+              |  calculateMissingReactivePowerWithModel = false
+              |  uuids = ["default"]
+              |  scaling = 1.0
               |  individualConfigs = [
               |    {
-              |       calculateMissingReactivePowerWithModel = false
-              |       uuids = ["49f250fa-41ff-4434-a083-79c98d260a76"]
-              |       scaling = 1.3
+              |      calculateMissingReactivePowerWithModel = false
+              |      uuids = ["49f250fa-41ff-4434-a083-79c98d260a76"]
+              |      scaling = 1.3
               |    },
               |    {
               |      calculateMissingReactivePowerWithModel = false
