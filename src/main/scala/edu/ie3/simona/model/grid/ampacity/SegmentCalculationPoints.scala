@@ -8,6 +8,7 @@ package edu.ie3.simona.model.grid.ampacity
 
 import edu.ie3.simona.exceptions.agent.GridAgentInitializationException
 import edu.ie3.simona.util.Coordinate
+import org.locationtech.jts.geom.Geometry
 
 import java.util.UUID
 
@@ -36,7 +37,7 @@ object SegmentCalculationPoints {
       segmentUuid: UUID,
       start: Coordinate,
       end: Coordinate,
-      soilLayerBoundaries: Seq[Geometry],
+      @unused soilLayerBoundaries: Seq[Geometry],
   ): Coordinate = {
     val startPoint = start.toPoint
     val endPoint = end.toPoint
