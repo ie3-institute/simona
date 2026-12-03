@@ -540,7 +540,6 @@ object ThermalSegmentBuilder extends LazyLogging {
       cableTypeInput.getProximityEffectCoefficient,
       cableTypeInput.getElectricalCapacitance.toSquants,
       cableTypeInput.getTanDelta,
-      cableTypeInput.getCirculatingLossFactor,
       cableTypeInput.getEddyCurrentLossFactor,
     )
     SegmentBuildContext(
@@ -804,16 +803,7 @@ object ThermalSegmentBuilder extends LazyLogging {
       depthMeters: Double,
       bedSoilTypeIds: MutableSet[UUID],
       cableCapacities: CableThermalCapacities,
-                                        ): Set[LineSegmentThermalModel] = {
-    val soilTypesById = context.soilTypes.map(t => t.getUuid -> t).toMap
-    def resolveSoilType(layer: SoilLayer): SoilType =
-      soilTypesById.getOrElse(
-          layer.getSoilType,
-          throw new GridAgentInitializationException(
-            s"Ampacity build failed: Soil layer ${layer.getUuid} references " +
-              s"unknown soil type ${layer.getSoilType} for line ${context.lineInput.getUuid}."
-          ),
-        )
+  ): Set[LineSegmentThermalModel] =
     (Seq(0.0, segLength) ++ soilIndices ++ ppIndices).distinct.sorted
       .sliding(2)
       .collect {

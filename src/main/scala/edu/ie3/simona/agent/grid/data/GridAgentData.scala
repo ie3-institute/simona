@@ -35,6 +35,8 @@ import edu.ie3.simona.util.ConfigUtil.{
 import edu.ie3.simona.util.{ConfigUtil, ReceiveDataMap}
 import edu.ie3.util.scala.collection.immutable.RichMultiMap.*
 import org.apache.pekko.actor.typed.ActorRef
+import squants.Temperature
+import squants.thermal.Celsius
 
 import java.time.ZonedDateTime
 import java.util.UUID
