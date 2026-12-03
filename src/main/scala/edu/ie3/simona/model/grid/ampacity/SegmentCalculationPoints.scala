@@ -9,6 +9,7 @@ package edu.ie3.simona.model.grid.ampacity
 import edu.ie3.simona.exceptions.agent.GridAgentInitializationException
 import edu.ie3.simona.util.Coordinate
 import org.locationtech.jts.geom.Geometry
+import scala.annotation.unused
 
 import java.util.UUID
 
