@@ -54,6 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Introduced energy boundaries tightening algorithm [#1835](https://github.com/ie3-institute/simona/issues/1835)
 - Implemented optional noise for forecast input data [#1771](https://github.com/ie3-institute/simona/issues/1771)
 - Include calculation methods for losses of cables [#1980](https://github.com/ie3-institute/simona/issues/1980)
+- Include `LineSegmentThermalModel` for thermal rating calculations [#1956](https://github.com/ie3-institute/simona/issues/1956)
 - Added external em communication to em service [#1781](https://github.com/ie3-institute/simona/issues/1781)
 
 ### Changed
