@@ -8,10 +8,12 @@ package edu.ie3.simona.service.em
 
 import edu.ie3.simona.agent.em.EmAgent
 import edu.ie3.simona.api.FlexConversion
-import edu.ie3.simona.api.FlexConversion.convertOptions
+import edu.ie3.simona.api.FlexConversion.{convert, convertOptions}
 import edu.ie3.simona.api.data.connection.ExtEmDataConnection
 import edu.ie3.simona.api.data.connection.ExtEmDataConnection.EmMode
 import edu.ie3.simona.api.data.model.em.{
+  DisaggregatedFlexOptions,
+  EmCommunicationMessage,
   EmData,
   FlexOptionRequest,
   SetPoint,
@@ -29,9 +31,7 @@ import edu.ie3.simona.ontology.messages.ServiceMessage.{
   EmServiceRegistration,
   ServiceResponseMessage,
 }
-import edu.ie3.simona.ontology.messages.flex.FlexType.PowerLimit
 import edu.ie3.simona.ontology.messages.flex.FlexibilityMessage.*
-import edu.ie3.simona.service.DataTimeType.Current
 import edu.ie3.simona.service.em.EmServiceCore.EmAgentState
 import edu.ie3.simona.util.CollectionUtils.asJava
 import edu.ie3.simona.util.SimonaConstants.{
@@ -42,10 +42,13 @@ import edu.ie3.simona.util.{ReceiveDataMap, ReceiveMultiDataMap}
 import org.apache.pekko.actor.typed.ActorRef
 import org.slf4j.Logger
 
-import java.time.ZonedDateTime
 import java.util.{OptionalLong, UUID}
 import scala.collection.mutable
-import scala.jdk.CollectionConverters.MapHasAsScala
+import scala.jdk.CollectionConverters.{
+  CollectionHasAsScala,
+  MapHasAsJava,
+  MapHasAsScala,
+}
 import scala.jdk.OptionConverters.RichOptionalLong
 
 /** Basic service core for an [[ExtEmDataService]].
@@ -85,6 +88,10 @@ import scala.jdk.OptionConverters.RichOptionalLong
   *   therefore able to process the send set points.
   * @param setPointOption
   *   Option for em set points that needs to be handled at a later time.
+  * @param openMsg
+  *   Set of em communication messages that were sent to the external
+  *   simulation. The core uses these ids to check all received communication
+  *   messages.
   */
 case class EmServiceCore(
     mode: ExtEmDataConnection.EmMode,
@@ -104,6 +111,7 @@ case class EmServiceCore(
     internal: Set[UUID] = Set.empty,
     canHandleSetPoints: Boolean = false,
     setPointOption: Option[Map[UUID, SetPoint]] = None,
+    private[em] val openMsg: mutable.Set[UUID] = mutable.Set.empty,
 ) {
 
   given Conversion[OptionalLong, Option[Long]] =
@@ -111,10 +119,6 @@ case class EmServiceCore(
   given Conversion[Option[Long], OptionalLong] = {
     case Some(value) => OptionalLong.of(value)
     case None        => OptionalLong.empty
-  }
-
-  final def init(): Unit = {
-    uncontrolled.foreach(uuidToAgent(_) ! FlexInit(PowerLimit, Current))
   }
 
   /** Method to handle a registration message.
@@ -195,6 +199,38 @@ case class EmServiceCore(
     case requestEmCompletion: RequestEmCompletion =>
       handleExtCompletion(tick, requestEmCompletion)
 
+    case provideEmData: ProvideEmData if mode == EmMode.EM_COMMUNICATION =>
+      checkTick(tick, provideEmData.tick)
+
+      // handling of requests
+      val requestMapping =
+        handleExtFlexRequests(
+          tick,
+          provideEmData.flexRequests.asScala,
+          r =>
+            uuidToInferior
+              .get(r)
+              .map(_.count(id => nextActivation(id) <= tick))
+              .getOrElse(1),
+        )
+
+      // handling of set points
+      val setPointMapping =
+        handleSetPoints(tick, provideEmData.setPoints().asScala)
+
+      /* update internal state */
+      val mapping = requestMapping ++ setPointMapping
+
+      val updatedExpectDataFrom = emDataStore.addExpectedKeys(mapping)
+
+      // update state data
+      val newState = copy(
+        emDataStore = updatedExpectDataFrom,
+        completions = completions.addExpectedKeys(mapping.keySet),
+      )
+
+      (newState, None)
+
     case provideEmData: ProvideEmData =>
       checkTick(tick, provideEmData.tick)
 
@@ -204,8 +240,13 @@ case class EmServiceCore(
         )
       }
 
+      // we only need the keys here
       val flexRequests =
-        handleExtFlexRequests(tick, provideEmData.flexRequests.asScala)
+        handleExtFlexRequests(
+          tick,
+          provideEmData.flexRequests.asScala,
+          _ => 0,
+        ).keySet
 
       val updatedState = copy(
         emDataStore = emDataStore.addExpectedKeys(flexRequests),
@@ -219,9 +260,10 @@ case class EmServiceCore(
       if setPoints.nonEmpty then {
 
         if canHandleSetPoints then {
-          handleSetPoint(tick, setPoints, log)
+          val mapping = handleSetPoints(tick, setPoints)
+          val updatedStore = updatedState.emDataStore.addExpectedKeys(mapping)
+          handleCompletedData(updatedStore, core = updatedState)
 
-          (updatedState, None)
         } else {
           val entities = setPoints.keySet
 
@@ -248,7 +290,22 @@ case class EmServiceCore(
 
       } else (updatedState, None)
 
-    case other =>
+    case comMsg: EmCommunicationMessages if mode == EmMode.EM_COMMUNICATION =>
+      checkTick(tick, comMsg.tick)
+
+      val mapping = handleCommunicationMessage(tick, comMsg.messages.asScala)
+
+      // update state data
+      val newState = copy(
+        emDataStore = emDataStore.addExpectedKeys(mapping),
+        completions = completions.addExpectedKeys(mapping.keySet),
+      )
+
+      log.debug(s"Open messages: $openMsg")
+
+      (newState, None)
+
+    case _ =>
       throw new CriticalFailureException(
         s"The EmServiceBaseCore is not able to handle the message: $extMsg"
       )
@@ -326,20 +383,54 @@ case class EmServiceCore(
     *   The set points to handle.
     * @param log
     *   Logger for logging messages.
+    * @return
+    *   A map of uuids of activated em agents to inferior agent count.
+    */
+  final def handleSetPoints(
+      tick: Long,
+      setPoints: Iterable[(UUID, SetPoint)],
+  )(using log: Logger): Map[UUID, Int] = {
+    setPoints.flatMap { case (receiver, setPoint) =>
+      handleSetPoint(tick, receiver, setPoint)
+    }.toMap
+  }
+
+  /** Method to handle a set point.
+    * @param tick
+    *   Current tick of the service.
+    * @param receiver
+    *   Of the set point.
+    * @param setPoint
+    *   The set point to handle.
+    * @param log
+    *   Logger for logging messages.
+    * @return
+    *   An option for an uuid and count. The option is [[None]] if no agent was
+    *   activated.
     */
   final def handleSetPoint(
       tick: Long,
-      setPoints: Map[UUID, SetPoint],
-      log: Logger,
-  ): Unit = {
-    setPoints.foreach { case (agent, setPoint) =>
-      uuidToAgent.get(agent) match {
-        case Some(receiver) =>
-          receiver ! FlexConversion.convert(tick, setPoint)
+      receiver: UUID,
+      setPoint: SetPoint,
+  )(using log: Logger): Option[(UUID, Int)] = {
+    uuidToAgent.get(receiver) match {
+      case Some(agent) =>
+        // updates the em state
+        emStates(receiver).setReceivedSetPoint()
 
-        case None =>
-          log.warn(s"No em agent with uuid '$agent' registered!")
-      }
+        agent ! FlexConversion.convert(tick, setPoint)
+
+        val count = uuidToInferior
+          .get(receiver)
+          .map(_.count(id => emStates(id).isActivated))
+          .getOrElse(0)
+
+        // sender -> number of set points to send
+        Some(receiver -> count)
+
+      case None =>
+        log.warn(s"No em agent with uuid '$receiver' registered!")
+        None
     }
   }
 
@@ -389,12 +480,104 @@ case class EmServiceCore(
 
         (this, None)
 
+      case WaitingForData(modelUuid)
+          if mode == EmMode.EM_COMMUNICATION && internal.isEmpty =>
+        val msgToExt =
+          if !emDataStore.expects(modelUuid) && emStates(
+              modelUuid
+            ).isWaitingForExtern
+          then {
+            Some(new EmResultResponse(Map.empty.asJava))
+          } else None
+
+        (this, msgToExt)
+
+      case provideFlexOptions @ ProvideFlexOptions(sender, flexOptions)
+          if mode == EmMode.EM_COMMUNICATION =>
+        if internal.nonEmpty then {
+          receiver match {
+            case Left(uuid) =>
+              uuidToAgent(uuid) ! IssueNoControl(tick)
+            case Right(ref) =>
+              ref ! provideFlexOptions
+          }
+
+          (this, None)
+
+        } else {
+          // flex option to ext
+          val convertedOption =
+            convertOptions(flexOptions, receiverUuid, sender)
+
+          val resultToExt = if emStates(sender).sentDisaggregated then {
+            val disaggregatedOptions = uuidToInferior(receiverUuid)
+              .map { uuid =>
+                uuid -> allFlexOptions(uuid)
+              }
+              .toMap
+              .asJava
+
+            new DisaggregatedFlexOptions(receiverUuid, disaggregatedOptions)
+          } else convertedOption
+
+          // wrap the result, if sender and receiver are not the same, since we want to use ext communication
+          val msg = if receiverUuid != sender then {
+            val msgId = UUID.randomUUID()
+            openMsg.add(msgId)
+
+            new EmCommunicationMessage(receiverUuid, sender, msgId, resultToExt)
+          } else resultToExt
+
+          val updated = emDataStore.addData(sender, msg)
+
+          handleCompletedData(updated, Some(sender, convertedOption))
+        }
+
       case provideFlexOptions: ProvideFlexOptions =>
         handleFlexOptionProvision(
           tick,
           receiverUuid,
           provideFlexOptions,
         )
+
+      case completion @ FlexCompletion(modelUuid, _, _)
+          if mode == EmMode.EM_COMMUNICATION =>
+        receiver.foreach(_ ! completion)
+
+        val agent = uuidToAgent(receiverUuid)
+
+        if tick < FIRST_TICK_IN_SIMULATION && uncontrolled.contains(modelUuid)
+        then {
+          scheduler ! Completion(agent)
+        }
+
+        emStates(modelUuid).setWaitingForInternal(false)
+
+        val updatedData = completions.addData(modelUuid, completion)
+
+        if updatedData.isComplete then {
+          emStates.foreach(_._2.clear())
+
+          // the next activations
+          val additionalActivation = updatedData.receivedData.flatMap {
+            case (uuid, msg) =>
+              msg.requestAtTick.map(uuid -> _)
+          }
+
+          val updatedStateData = copy(
+            completions = ReceiveDataMap.empty,
+            emDataStore = ReceiveMultiDataMap.empty,
+            nextActivation = nextActivation ++ additionalActivation,
+            internal = Set.empty,
+          )
+
+          (
+            updatedStateData,
+            Some(new EmCompletion(updatedStateData.getMaybeNextTick(tick))),
+          )
+        } else {
+          (copy(completions = updatedData), getMsgToExtOption)
+        }
 
       case completion: FlexCompletion =>
         receiver.foreach(_ ! completion)
@@ -426,7 +609,10 @@ case class EmServiceCore(
     val uuids = uncontrolled
       .filter { uuid => nextActivation(uuid) == internalTick }
       .map { uuid =>
-        uuidToAgent(uuid) ! FlexActivation(internalTick)
+        uuidToAgent(uuid) ! FlexActivation(
+          internalTick,
+          mode == EmMode.EM_COMMUNICATION,
+        )
         uuid
       }
 
@@ -481,22 +667,21 @@ case class EmServiceCore(
     *   For which the request should be handled.
     * @param flexRequests
     *   The requests to handle.
+    * @param countFcn
+    *   A function that determines the minimum amount of expected messages.
+    * @param log
+    *   Logger for logging messages.
     * @return
-    *   A set of uuids of activated em agents.
+    *   A map of uuids of activated em agents to inferior agent count.
     */
   private def handleExtFlexRequests(
       tick: Long,
       flexRequests: Iterable[(UUID, FlexOptionRequest)],
-  ): Set[UUID] = {
-    val agents = if tick == 0 then {
-      uuidToAgent
-    } else {
-      uuidToAgent.filter { case (uuid, _) => nextActivation(uuid) <= tick }
-    }
-
+      countFcn: UUID => Int,
+  )(using log: Logger): Map[UUID, Int] = {
     flexRequests.flatMap { case (uuid, request) =>
-      handleExtFlexRequest(tick, uuid, request, agents)
-    }.toSet
+      handleExtFlexRequest(tick, uuid, request, uuidToAgent, countFcn)
+    }.toMap
   }
 
   /** Method to handle an external flex request.
@@ -509,25 +694,84 @@ case class EmServiceCore(
     *   The request to handle.
     * @param agents
     *   A map: uuid to activatable em agents.
+    * @param countFcn
+    *   A function that determines the minimum amount of expected messages.
+    * @param log
+    *   Logger for logging messages.
     * @return
-    *   An option for an uuid. The option is [[None]] if no agent was activated.
+    *   An option for an uuid and count. The option is [[None]] if no agent was
+    *   activated.
     */
   private def handleExtFlexRequest(
       tick: Long,
       receiver: UUID,
       request: FlexOptionRequest,
       agents: Map[UUID, ActorRef[EmAgent.Message]],
-  ): Option[UUID] =
+      countFcn: UUID => Int,
+  )(using log: Logger): Option[(UUID, Int)] =
     if emStates(receiver).isWaitingForActivation then {
       agents.get(receiver).map { ref =>
         // update the em state
         emStates(receiver).setReceivedRequest(request.disaggregated)
 
-        ref ! FlexActivation(tick)
-        receiver
+        ref ! FlexActivation(tick, mode == EmMode.EM_COMMUNICATION)
+
+        receiver -> countFcn(receiver)
       }
 
-    } else None
+    } else {
+      log.warn(s"Cannot send flex request to receiver '$receiver'.")
+      None
+    }
+
+  /** Method for handling external communication messages.
+    * @param tick
+    *   For which the message should be handled.
+    * @param messages
+    *   The communication messages to handle.
+    * @param log
+    *   Logger for logging messages. A map of uuids of activated em agents to
+    *   inferior agent count.
+    */
+  private[em] def handleCommunicationMessage(
+      tick: Long,
+      messages: Iterable[EmCommunicationMessage],
+  )(using log: Logger): Map[UUID, Int] = messages.flatMap { msg =>
+    val msgId = msg.msgId
+
+    if !openMsg.contains(msgId) then {
+      log.warn(
+        s"Received em communication message with id '$msgId'. But no message with this id was sent by SIMONA."
+      )
+    } else openMsg.remove(msgId)
+
+    val receiver = msg.receiver
+    val sender = msg.sender
+
+    msg.content match {
+      case request: FlexOptionRequest =>
+        handleExtFlexRequests(tick, Iterable(receiver -> request), _ => 1)
+
+      case flexOption: ExtFlexOptions =>
+        val agent = uuidToAgent(receiver)
+        val emState = emStates(receiver)
+
+        // update the em state
+        emState.handleReceivedFlexOption(sender)
+
+        agent ! ProvideFlexOptions(
+          sender,
+          convertOptions(flexOption),
+        )
+
+        // receiver -> number of received flex options
+        Some(receiver -> 1)
+
+      case setPoint: SetPoint =>
+        handleSetPoint(tick, receiver, setPoint)
+
+    }
+  }.toMap
 
   /** Method to handle flex requests to the em agents.
     * @param flexRequest
@@ -544,14 +788,69 @@ case class EmServiceCore(
       flexRequest: FlexRequest,
       receiver: ActorRef[FlexRequest],
   )(using log: Logger): (EmServiceCore, Option[EmDataResponseMessageToExt]) = {
-    log.debug(s"$receiver: $flexRequest")
-    receiver ! flexRequest
+    if mode == EmMode.BASE then {
 
-    val uuid = agentToUuid(receiver)
-    (
-      copy(completions = completions.addExpectedKey(uuid)),
-      None,
-    )
+      log.debug(s"$receiver: $flexRequest")
+      receiver ! flexRequest
+
+      val uuid = agentToUuid(receiver)
+      (copy(completions = completions.addExpectedKey(uuid)), None)
+
+    } else {
+      val receiverUuid = agentToUuid(receiver) // the controlled em
+      val sender = uuidToParent(receiverUuid) // the controlling em
+
+      if internal.nonEmpty then {
+        receiver ! flexRequest
+
+        (copy(completions = completions.addExpectedKey(receiverUuid)), None)
+
+      } else {
+        val updated = flexRequest match {
+          case FlexActivation(tick, _) =>
+            // update the em state => waiting for external flex option provision
+            emStates(sender).addSendRequest(receiverUuid)
+            val msgId = UUID.randomUUID()
+            openMsg.add(msgId)
+
+            // send request to ext
+            emDataStore.addData(
+              sender,
+              new EmCommunicationMessage(
+                receiverUuid,
+                sender,
+                msgId,
+                new FlexOptionRequest(receiverUuid),
+              ),
+            )
+
+          case control: IssueFlexControl =>
+            val state = emStates(receiverUuid)
+            state.setWaitingForInternal(false)
+
+            val msgId = UUID.randomUUID()
+            openMsg.add(msgId)
+
+            // send set point to ext
+            emDataStore.addData(
+              sender,
+              new EmCommunicationMessage(
+                receiverUuid,
+                sender,
+                msgId,
+                convert(receiverUuid, control),
+              ),
+            )
+
+          case other =>
+            log.warn(s"$other is not supported!")
+            emDataStore
+        }
+
+        handleCompletedData(updated)
+      }
+
+    }
   }
 
   /** Method to handle flex options.
@@ -563,7 +862,8 @@ case class EmServiceCore(
     * @param provideFlexOptions
     *   The provided flex options.
     * @return
-    *   An updated service core and a map: uuid to flex options
+    *   An updated service core and an option for a message that should be sent
+    *   to the external simulation.
     */
   private def handleFlexOptionProvision(
       tick: Long,
@@ -607,7 +907,7 @@ case class EmServiceCore(
         setPointOption match {
           case Some(setPoints) =>
             // we have received new set points, that are not handled yet => we will handle them now
-            handleSetPoint(tick, setPoints, log)
+            handleSetPoints(tick, setPoints)
 
             (updatedCore.copy(setPointOption = None), None)
           case None =>
@@ -630,9 +930,7 @@ case class EmServiceCore(
     * @param completion
     *   To handle.
     * @return
-    *   The updated ReceiveDataMap an option for or a message that should be
-    *   sent to the external simulation and a boolean that tells, if all
-    *   completions have been received.
+    *   An updated service core and an option for e message to external.
     */
   private def handleCompletion(
       tick: Long,
@@ -693,6 +991,46 @@ case class EmServiceCore(
     }
   }
 
+  /** Method for checking for completed data in the [[emDataStore]].
+    *
+    * @param dataStore
+    *   To check.
+    * @param flexOptions
+    *   Option for received flex option.
+    * @param core
+    *   The current core.
+    * @return
+    *   An updated service core and an option for a message that should be sent
+    *   to the external simulation.
+    */
+  private def handleCompletedData(
+      dataStore: ReceiveMultiDataMap[UUID, EmData],
+      flexOptions: Option[(UUID, ExtFlexOptions)] = None,
+      core: EmServiceCore = this,
+  ): (EmServiceCore, Option[EmDataResponseMessageToExt]) =
+    if dataStore.isComplete || dataStore.hasCompleted then {
+      val (data, updatedExpectDataFrom) = dataStore.getFinished
+
+      // should no longer wait for internal data
+      data.keys.foreach(emStates(_).setWaitingForInternal(false))
+
+      (
+        core.copy(
+          emDataStore = updatedExpectDataFrom,
+          allFlexOptions = allFlexOptions ++ flexOptions.toSeq,
+        ),
+        Some(new EmResultResponse(data.asJava)),
+      )
+    } else {
+      (
+        core.copy(
+          emDataStore = dataStore,
+          allFlexOptions = allFlexOptions ++ flexOptions.toSeq,
+        ),
+        None,
+      )
+    }
+
   /** Method to calculate the next tick option.
     * @return
     *   An option for the next activation tick.
@@ -708,6 +1046,19 @@ case class EmServiceCore(
 
     allActivations.minOption
   }
+
+  private def getMsgToExtOption: Option[EmDataResponseMessageToExt] = {
+    if emStates.exists(_._2.isWaitingForInternal) then {
+      None
+    } else {
+      val awaited = emStates.filter((_, x) => x.isWaitingForExtern).map {
+        case (uuid, state) => uuid -> state.getAwaited
+      }
+
+      if awaited.isEmpty then None
+      else Some(new EmResultResponse(Map.empty.asJava))
+    }
+  }
 }
 
 object EmServiceCore {
@@ -718,7 +1069,6 @@ object EmServiceCore {
       private val awaitedFlexOptions: mutable.Set[UUID] = mutable.Set.empty,
       private var awaitedSetPoint: Boolean = false,
       private var waitingForInternal: Boolean = false,
-      private var waitingForRelease: Boolean = false,
   ) {
     def setReceivedRequest(value: Boolean = false): Unit = {
       receivedActivation = true
@@ -727,14 +1077,9 @@ object EmServiceCore {
       awaitedSetPoint = true
     }
 
-    def setWaitingForRelease(): Unit = {
-      waitingForRelease = true
-    }
-
     def setReceivedRelease(): Unit = {
       receivedActivation = true
       waitingForInternal = false
-      waitingForRelease = false
     }
 
     def addSendRequest(request: UUID): Unit = {
@@ -743,16 +1088,6 @@ object EmServiceCore {
 
     def handleReceivedFlexOption(flexOption: UUID): Unit = {
       awaitedFlexOptions.remove(flexOption)
-
-      if awaitedFlexOptions.isEmpty then {
-        waitingForInternal = true
-      } else {
-        waitingForInternal = false
-      }
-    }
-
-    def handleReceivedFlexOptions(flexOptions: Seq[UUID]): Unit = {
-      flexOptions.foreach(awaitedFlexOptions.remove)
 
       if awaitedFlexOptions.isEmpty then {
         waitingForInternal = true
@@ -778,10 +1113,6 @@ object EmServiceCore {
 
     def isWaitingForExtern: Boolean =
       (awaitedFlexOptions.nonEmpty || awaitedSetPoint) && !waitingForInternal
-
-    def isWaitingForSetPoint: Boolean = awaitedSetPoint
-
-    def isWaitingForRelease: Boolean = waitingForRelease
 
     def isWaitingForInternal: Boolean = waitingForInternal
 
