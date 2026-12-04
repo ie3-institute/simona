@@ -135,6 +135,54 @@ class ConfigUtilSpec extends UnitSpec with TableDrivenPropertyChecks {
         }
       }
     }
+
+    "apply participant-specific parameters to the default configs" in {
+  val participantModelConfig = ConfigFactory.parseString(
+    """simona.runtime.participant.load = {
+      |  calculateMissingReactivePowerWithModel = false
+      |  scaling = 1.0
+      |  modelBehaviour = "fix"
+      |  reference = "power"
+      |}
+      |
+      |simona.runtime.participant.fixedFeedIn = {
+      |  calculateMissingReactivePowerWithModel = false
+      |  scaling = 1.0
+      |}""".stripMargin
+  )
+
+  val config =
+    participantModelConfig.withFallback(typesafeConfig).resolve()
+  val simonaConfig = SimonaConfig(config)
+  val participantConfigUtil =
+    ConfigUtil.ParticipantConfigUtil(simonaConfig.runtime.participant)
+
+  val loadParameters = new util.HashMap[String, String]()
+  loadParameters.put("scaling", "1.3")
+  loadParameters.put("modelBehaviour", "profile")
+  loadParameters.put("reference", "energy")
+
+  participantConfigUtil.getOrDefault[LoadRuntimeConfig](
+    "49f250fa-41ff-4434-a083-79c98d260a76",
+    loadParameters,
+  ) shouldBe LoadRuntimeConfig(
+    calculateMissingReactivePowerWithModel = false,
+    scaling = 1.3,
+    modelBehaviour = "profile",
+    reference = "energy",
+  )
+
+  val fixedFeedInParameters = new util.HashMap[String, String]()
+  fixedFeedInParameters.put("scaling", "1.3")
+
+  participantConfigUtil.getOrDefault[FixedFeedInRuntimeConfig](
+    "fb8f1443-1843-4ecd-a94a-59be8148397f",
+    fixedFeedInParameters,
+  ) shouldBe FixedFeedInRuntimeConfig(
+    calculateMissingReactivePowerWithModel = false,
+    scaling = 1.3,
+  )
+}
   }
 
   "The participant config util" should {
