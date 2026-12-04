@@ -48,30 +48,15 @@ trait CongestionTestBaseData
     with TestSpawnerTyped {
   this: ActorTestKitBase =>
 
-  protected val congestionTypesafeConfig = ConfigFactory
-    .parseString(
-      """
-      |simona.congestionManagement.enableDetection = true
-      |
-      |simona.time.startDateTime = "2011-05-01T00:00:00Z"
-      |simona.time.endDateTime   = "2011-05-01T01:00:00Z"
-      |
-      |simona.input.grid.datasource.id = "csv"
-      |
-      |simona.output.base.dir = "testOutput/"
-      |simona.output.base.addTimestampToOutputDir = false
-      |
-      |simona.powerflow.maxSweepPowerDeviation = 1E-5
-      |simona.powerflow.stopOnFailure = true
-      |simona.powerflow.newtonraphson.epsilon = [1E-12]
-      |simona.powerflow.newtonraphson.iterations = 50
-      |""".stripMargin
-    )
-    .resolve()
-
-  protected val congestionSimonaConfig: SimonaConfig = SimonaConfig(
-    congestionTypesafeConfig
+  protected val config: SimonaConfig = SimonaConfig(
+    ConfigFactory
+      .parseString("""
+                     |simona.congestionManagement.enableDetection = true
+                     |""".stripMargin)
+      .withFallback(typesafeConfig)
+      .resolve()
   )
+
   protected val congestionStartTime = simonaConfig.time.simStartTime
   protected val congestionEndTime = simonaConfig.time.simEndTime
 
@@ -120,10 +105,10 @@ trait CongestionTestBaseData
     GridAgentConstantData(
       gridAgentCoordinator.ref,
       environmentRefs,
-      congestionSimonaConfig,
+      simonaConfig,
       3600,
-      congestionStartTime,
-      congestionEndTime,
+      startTime,
+      endTime,
     )
 
   def behaviorWithContextAndBuffer(
