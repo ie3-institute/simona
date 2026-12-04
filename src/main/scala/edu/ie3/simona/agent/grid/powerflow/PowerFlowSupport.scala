@@ -272,16 +272,8 @@ trait PowerFlowSupport {
   ): Array[PresetData] = {
     operatingPoint
       .groupBy(_.index)
-      .view
-      .mapValues(
-        _.reduceOption(combinePresetData)
-          .getOrElse(
-            throw new IllegalArgumentException(
-              "There are no operation points to combine."
-            )
-          )
-      )
       .values
+      .map(_.reduce(combinePresetData))
       .toArray
       .sortBy(_.index)
   }
@@ -300,18 +292,6 @@ trait PowerFlowSupport {
     if a.index != b.index then {
       throw new DBFSAlgorithmException(
         "Preset Data should only be combined when they map to the same index."
-      )
-    }
-
-    if a.nodeType != b.nodeType then {
-      throw new DBFSAlgorithmException(
-        "Preset Data combination is only supported for the same node types for now."
-      )
-    }
-
-    if math.abs(a.targetVoltage - b.targetVoltage) >= 1e-6 then {
-      throw new DBFSAlgorithmException(
-        "Nodes to be combined have to be located in the same voltage level."
       )
     }
 
