@@ -8,7 +8,12 @@ package edu.ie3.simona.service.em
 
 import edu.ie3.simona.agent.em.EmAgent
 import edu.ie3.simona.api.data.connection.ExtEmDataConnection.EmMode
-import edu.ie3.simona.api.data.model.em.{FlexOptionRequest, SetPoint}
+import edu.ie3.simona.api.data.model.em.{
+  EmCommunicationMessage,
+  FlexOptionRequest,
+  SetPoint,
+  PowerLimitFlexOptions as ExtPowerLimitFlexOptions,
+}
 import edu.ie3.simona.api.ontology.em.ProvideEmData
 import edu.ie3.simona.ontology.messages.SchedulerMessage
 import edu.ie3.simona.ontology.messages.ServiceMessage.EmServiceRegistration
@@ -293,6 +298,119 @@ class EmServiceCoreSpec
 
       // the core simply sends the message to the receiver
       emAgent.expectMessage(msg)
+    }
+
+    "handle communication with flex request message correctly" in {
+      val emAgent = TestProbe[EmAgent.Message]("emAgent")
+      val emUuid = UUID.randomUUID()
+      val sender = UUID.randomUUID()
+      val msgId = UUID.randomUUID()
+
+      val core = EmServiceCore(EmMode.EM_COMMUNICATION, scheduler.ref)
+        .handleRegistration(
+          EmServiceRegistration(emAgent.ref, emUuid)
+        )
+      core.openMsg.add(msgId)
+
+      val mapping = core.handleCommunicationMessage(
+        0L,
+        Seq(
+          new EmCommunicationMessage(
+            emUuid,
+            sender,
+            msgId,
+            new FlexOptionRequest(emUuid),
+          )
+        ),
+      )
+
+      // the mapping should contain no data
+      mapping shouldBe Map(emUuid -> 1)
+
+      // the message id should be removed
+      core.openMsg.isEmpty shouldBe true
+
+      // the core sends the message to the em agent
+      emAgent.expectMessage(FlexActivation(0L, true))
+    }
+
+    "handle communication with flex option message correctly" in {
+      val emAgent = TestProbe[EmAgent.Message]("emAgent")
+      val emUuid = UUID.randomUUID()
+      val sender = UUID.randomUUID()
+      val msgId = UUID.randomUUID()
+
+      val core = EmServiceCore(EmMode.EM_COMMUNICATION, scheduler.ref)
+        .handleRegistration(
+          EmServiceRegistration(emAgent.ref, emUuid)
+        )
+      core.openMsg.add(msgId)
+
+      val mapping = core.handleCommunicationMessage(
+        0L,
+        Seq(
+          new EmCommunicationMessage(
+            emUuid,
+            sender,
+            msgId,
+            new ExtPowerLimitFlexOptions(
+              emUuid,
+              sender,
+              0.asKiloWatt,
+              (-5).asKiloWatt,
+              5.asKiloWatt,
+            ),
+          )
+        ),
+      )
+
+      // the mapping should contain no data
+      mapping shouldBe Map(emUuid -> 1)
+
+      // the message id should be removed
+      core.openMsg.isEmpty shouldBe true
+
+      // the core sends the message to the em agent
+      emAgent.expectMessage(
+        ProvideFlexOptions(
+          sender,
+          PowerLimitFlexOptions(Kilowatts(0d), Kilowatts(-5d), Kilowatts(5d)),
+        )
+      )
+    }
+
+    "handle communication with set point message correctly" in {
+      val emAgent = TestProbe[EmAgent.Message]("emAgent")
+      val emUuid = UUID.randomUUID()
+      val sender = UUID.randomUUID()
+      val msgId = UUID.randomUUID()
+
+      val core = EmServiceCore(EmMode.EM_COMMUNICATION, scheduler.ref)
+        .handleRegistration(
+          EmServiceRegistration(emAgent.ref, emUuid)
+        )
+      core.openMsg.add(msgId)
+
+      val mapping = core.handleCommunicationMessage(
+        0L,
+        Seq(
+          new EmCommunicationMessage(
+            emUuid,
+            sender,
+            msgId,
+            new SetPoint.AggregatedSetPoint(emUuid, 2.asKiloWatt),
+          )
+        ),
+      )
+
+      // the mapping should contain no data
+      mapping shouldBe Map(emUuid -> 0)
+
+      // the message id should be removed
+      core.openMsg.isEmpty shouldBe true
+
+      // the core sends the message to the em agent
+      emAgent.expectMessage(IssuePowerControl(0L, Kilowatts(2d)))
     }
 
   }

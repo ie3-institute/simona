@@ -88,6 +88,10 @@ import scala.jdk.OptionConverters.RichOptionalLong
   *   therefore able to process the send set points.
   * @param setPointOption
   *   Option for em set points that needs to be handled at a later time.
+  * @param openMsg
+  *   Set of em communication messages that were sent to the external
+  *   simulation. The core uses these ids to check all received communication
+  *   messages.
   */
 case class EmServiceCore(
     mode: ExtEmDataConnection.EmMode,
@@ -107,7 +111,7 @@ case class EmServiceCore(
     internal: Set[UUID] = Set.empty,
     canHandleSetPoints: Boolean = false,
     setPointOption: Option[Map[UUID, SetPoint]] = None,
-    openMsg: mutable.Set[UUID] = mutable.Set.empty,
+    private[em] val openMsg: mutable.Set[UUID] = mutable.Set.empty,
 ) {
 
   given Conversion[OptionalLong, Option[Long]] =
@@ -256,9 +260,10 @@ case class EmServiceCore(
       if setPoints.nonEmpty then {
 
         if canHandleSetPoints then {
-          handleSetPoints(tick, setPoints)
+          val mapping = handleSetPoints(tick, setPoints)
+          val updatedStore = updatedState.emDataStore.addExpectedKeys(mapping)
+          handleCompletedData(updatedStore, core = updatedState)
 
-          (updatedState, None)
         } else {
           val entities = setPoints.keySet
 
@@ -296,7 +301,7 @@ case class EmServiceCore(
         completions = completions.addExpectedKeys(mapping.keySet),
       )
 
-      log.info(s"Open messages: $openMsg")
+      log.debug(s"Open messages: $openMsg")
 
       (newState, None)
 
@@ -525,28 +530,7 @@ case class EmServiceCore(
 
           val updated = emDataStore.addData(sender, msg)
 
-          if updated.isComplete || updated.hasCompleted then {
-            val (data, updatedExpectDataFrom) = updated.getFinished
-
-            // should no longer wait for internal data
-            data.keys.foreach(emStates(_).setWaitingForInternal(false))
-
-            (
-              copy(
-                emDataStore = updatedExpectDataFrom,
-                allFlexOptions = allFlexOptions.updated(sender, convertedOption),
-              ),
-              Some(new EmResultResponse(data.asJava)),
-            )
-          } else {
-            (
-              copy(
-                emDataStore = updated,
-                allFlexOptions = allFlexOptions.updated(sender, convertedOption),
-              ),
-              None,
-            )
-          }
+          handleCompletedData(updated, Some(sender, convertedOption))
         }
 
       case provideFlexOptions: ProvideFlexOptions =>
@@ -749,11 +733,17 @@ case class EmServiceCore(
     *   Logger for logging messages. A map of uuids of activated em agents to
     *   inferior agent count.
     */
-  private def handleCommunicationMessage(
+  private[em] def handleCommunicationMessage(
       tick: Long,
       messages: Iterable[EmCommunicationMessage],
   )(using log: Logger): Map[UUID, Int] = messages.flatMap { msg =>
-    openMsg.remove(msg.msgId)
+    val msgId = msg.msgId
+
+    if !openMsg.contains(msgId) then {
+      log.warn(
+        s"Received em communication message with id '$msgId'. But no message with this id was sent by SIMONA."
+      )
+    } else openMsg.remove(msgId)
 
     val receiver = msg.receiver
     val sender = msg.sender
@@ -816,12 +806,7 @@ case class EmServiceCore(
         (copy(completions = completions.addExpectedKey(receiverUuid)), None)
 
       } else {
-
         val updated = flexRequest match {
-          case flexInit: FlexInit =>
-            receiver ! flexInit
-            emDataStore
-
           case FlexActivation(tick, _) =>
             // update the em state => waiting for external flex option provision
             emStates(sender).addSendRequest(receiverUuid)
@@ -841,55 +826,28 @@ case class EmServiceCore(
 
           case control: IssueFlexControl =>
             val state = emStates(receiverUuid)
+            state.setWaitingForInternal(false)
 
-            if state.isWaitingForRelease then {
-              // we are waiting for release, therefore, we are not sending data to ext
+            val msgId = UUID.randomUUID()
+            openMsg.add(msgId)
 
-              state.setReceivedRelease()
-              receiver ! control
-
-              // since we don't expect data, we simply return this store
-              emDataStore
-
-            } else {
-              state.setWaitingForInternal(false)
-
-              val msgId = UUID.randomUUID()
-              openMsg.add(msgId)
-
-              // send set point to ext
-              emDataStore.addData(
+            // send set point to ext
+            emDataStore.addData(
+              sender,
+              new EmCommunicationMessage(
+                receiverUuid,
                 sender,
-                new EmCommunicationMessage(
-                  receiverUuid,
-                  sender,
-                  msgId,
-                  convert(receiverUuid, control),
-                ),
-              )
-            }
+                msgId,
+                convert(receiverUuid, control),
+              ),
+            )
 
           case other =>
             log.warn(s"$other is not supported!")
             emDataStore
         }
 
-        if updated.isComplete || updated.hasCompleted then {
-          val (data, updatedExpectDataFrom) = updated.getFinished
-
-          // should no longer wait for internal data
-          data.keys.foreach(emStates(_).setWaitingForInternal(false))
-
-          (
-            copy(emDataStore = updatedExpectDataFrom),
-            Some(new EmResultResponse(data.asJava)),
-          )
-        } else {
-          (
-            copy(emDataStore = updated),
-            None,
-          )
-        }
+        handleCompletedData(updated)
       }
 
     }
@@ -904,7 +862,8 @@ case class EmServiceCore(
     * @param provideFlexOptions
     *   The provided flex options.
     * @return
-    *   An updated service core and a map: uuid to flex options
+    *   An updated service core and an option for a message that should be sent
+    *   to the external simulation.
     */
   private def handleFlexOptionProvision(
       tick: Long,
@@ -971,9 +930,7 @@ case class EmServiceCore(
     * @param completion
     *   To handle.
     * @return
-    *   The updated ReceiveDataMap an option for or a message that should be
-    *   sent to the external simulation and a boolean that tells, if all
-    *   completions have been received.
+    *   An updated service core and an option for e message to external.
     */
   private def handleCompletion(
       tick: Long,
@@ -1034,6 +991,46 @@ case class EmServiceCore(
     }
   }
 
+  /** Method for checking for completed data in the [[emDataStore]].
+    *
+    * @param dataStore
+    *   To check.
+    * @param flexOptions
+    *   Option for received flex option.
+    * @param core
+    *   The current core.
+    * @return
+    *   An updated service core and an option for a message that should be sent
+    *   to the external simulation.
+    */
+  private def handleCompletedData(
+      dataStore: ReceiveMultiDataMap[UUID, EmData],
+      flexOptions: Option[(UUID, ExtFlexOptions)] = None,
+      core: EmServiceCore = this,
+  ): (EmServiceCore, Option[EmDataResponseMessageToExt]) =
+    if dataStore.isComplete || dataStore.hasCompleted then {
+      val (data, updatedExpectDataFrom) = dataStore.getFinished
+
+      // should no longer wait for internal data
+      data.keys.foreach(emStates(_).setWaitingForInternal(false))
+
+      (
+        core.copy(
+          emDataStore = updatedExpectDataFrom,
+          allFlexOptions = allFlexOptions ++ flexOptions.toSeq,
+        ),
+        Some(new EmResultResponse(data.asJava)),
+      )
+    } else {
+      (
+        core.copy(
+          emDataStore = dataStore,
+          allFlexOptions = allFlexOptions ++ flexOptions.toSeq,
+        ),
+        None,
+      )
+    }
+
   /** Method to calculate the next tick option.
     * @return
     *   An option for the next activation tick.
@@ -1072,7 +1069,6 @@ object EmServiceCore {
       private val awaitedFlexOptions: mutable.Set[UUID] = mutable.Set.empty,
       private var awaitedSetPoint: Boolean = false,
       private var waitingForInternal: Boolean = false,
-      private var waitingForRelease: Boolean = false,
   ) {
     def setReceivedRequest(value: Boolean = false): Unit = {
       receivedActivation = true
@@ -1081,14 +1077,9 @@ object EmServiceCore {
       awaitedSetPoint = true
     }
 
-    def setWaitingForRelease(): Unit = {
-      waitingForRelease = true
-    }
-
     def setReceivedRelease(): Unit = {
       receivedActivation = true
       waitingForInternal = false
-      waitingForRelease = false
     }
 
     def addSendRequest(request: UUID): Unit = {
@@ -1097,16 +1088,6 @@ object EmServiceCore {
 
     def handleReceivedFlexOption(flexOption: UUID): Unit = {
       awaitedFlexOptions.remove(flexOption)
-
-      if awaitedFlexOptions.isEmpty then {
-        waitingForInternal = true
-      } else {
-        waitingForInternal = false
-      }
-    }
-
-    def handleReceivedFlexOptions(flexOptions: Seq[UUID]): Unit = {
-      flexOptions.foreach(awaitedFlexOptions.remove)
 
       if awaitedFlexOptions.isEmpty then {
         waitingForInternal = true
@@ -1132,10 +1113,6 @@ object EmServiceCore {
 
     def isWaitingForExtern: Boolean =
       (awaitedFlexOptions.nonEmpty || awaitedSetPoint) && !waitingForInternal
-
-    def isWaitingForSetPoint: Boolean = awaitedSetPoint
-
-    def isWaitingForRelease: Boolean = waitingForRelease
 
     def isWaitingForInternal: Boolean = waitingForInternal
 
