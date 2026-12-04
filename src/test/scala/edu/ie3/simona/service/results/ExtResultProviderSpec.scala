@@ -17,8 +17,14 @@ import edu.ie3.simona.ontology.messages.ResultMessage.{
   RequestResult,
   ResultResponse,
 }
-import edu.ie3.simona.ontology.messages.SchedulerMessage.Completion
+import edu.ie3.simona.ontology.messages.SchedulerMessage.{
+  Completion,
+  ScheduleActivation,
+}
+import edu.ie3.simona.ontology.messages.ServiceMessage.ScheduleServiceActivation
 import edu.ie3.simona.ontology.messages.{Activation, SchedulerMessage}
+import edu.ie3.simona.scheduler.ScheduleLock
+import edu.ie3.simona.scheduler.ScheduleLock.ScheduleKey
 import edu.ie3.simona.test.common.UnitSpec
 import edu.ie3.simona.test.common.result.PowerFlowResultData
 import org.apache.pekko.actor.testkit.typed.scaladsl.{
@@ -26,6 +32,7 @@ import org.apache.pekko.actor.testkit.typed.scaladsl.{
   TestProbe,
 }
 
+import java.util.UUID
 import scala.jdk.CollectionConverters.{
   ListHasAsScala,
   SeqHasAsJava,
@@ -90,6 +97,35 @@ class ExtResultProviderSpec
       scheduler.expectMessage(Completion(provider.ref))
     }
 
-  }
+    "forward service activation scheduling to the scheduler" in {
+      val connection = new ExtResultDataConnection(List(dummyInputModel).asJava)
+      val provider =
+        spawn(ExtResultProvider(connection, scheduler.ref, resultProxy.ref))
 
+      val testTick: Long = 3600L
+      val testUnlockKey: ScheduleLock.ScheduleKey =
+        ScheduleLock.ScheduleKey(
+          TestProbe[ScheduleLock.Request]("scheduleLock").ref,
+          UUID.randomUUID(),
+        )
+
+      provider ! ScheduleServiceActivation(testTick, testUnlockKey)
+
+      scheduler.expectMessage(
+        ScheduleActivation(provider.ref, testTick, Some(testUnlockKey))
+      )
+    }
+
+    "fail if activated without an external result message" in {
+      val connection = new ExtResultDataConnection(List(dummyInputModel).asJava)
+      val provider =
+        spawn(ExtResultProvider(connection, scheduler.ref, resultProxy.ref))
+
+      val watcher = createTestProbe[Nothing]()
+
+      provider ! Activation(3600L)
+
+      watcher.expectTerminated(provider)
+    }
+  }
 }
