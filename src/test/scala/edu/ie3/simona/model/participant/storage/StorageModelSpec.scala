@@ -6,12 +6,17 @@
 
 package edu.ie3.simona.model.participant.storage
 
+import edu.ie3.datamodel.models.result.system.StorageResult
+import edu.ie3.simona.exceptions.CriticalFailureException
 import edu.ie3.simona.model.participant.ParticipantModel.ActivePowerOperatingPoint
 import edu.ie3.simona.ontology.messages.flex.FlexType
+import edu.ie3.simona.service.Data.PrimaryData.ComplexPower
 import edu.ie3.simona.service.DataTimeType
 import edu.ie3.simona.test.common.UnitSpec
 import edu.ie3.simona.test.common.input.StorageInputTestData
 import edu.ie3.util.TimeUtil
+import edu.ie3.util.quantities.QuantityUtils.{asMegaVar, asMegaWatt, asPu}
+import edu.ie3.util.quantities.energy.Kilovars
 import edu.ie3.util.scala.quantities.DefaultQuantities.zeroKW
 import org.scalatest.matchers.should.Matchers
 import squants.energy.{KilowattHours, Kilowatts}
@@ -293,6 +298,40 @@ class StorageModelSpec
         Some(tick + 48001L)
       )
       changeIndicator.changesAtNextActivation shouldBe true
+    }
+
+    "throw when determining an operating point without flexibility control" in {
+      val storageModel = createTestModel()
+      val state = StorageModel.StorageState(
+        KilowattHours(50d),
+        tick = 3600L,
+      )
+
+      val exception = intercept[CriticalFailureException] {
+        storageModel.determineOperatingPoint(state)
+      }
+
+      exception.getMessage shouldBe
+        "Storage model cannot calculate operation point without flexibility control."
+    }
+
+    "create a result from primary data" in {
+      val storageModel = createTestModel()
+      val data = ComplexPower(
+        Kilowatts(12d),
+        Kilovars(3d),
+      )
+
+      val result =
+        storageModel.createPrimaryDataResult(data, dateTime)
+
+      result shouldBe new StorageResult(
+        dateTime,
+        storageModel.uuid,
+        data.p.toMegawatts.asMegaWatt,
+        data.q.toMegavars.asMegaVar,
+        (-1).asPu,
+      )
     }
   }
 }

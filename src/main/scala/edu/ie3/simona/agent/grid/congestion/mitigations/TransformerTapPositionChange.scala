@@ -19,6 +19,7 @@ import edu.ie3.simona.agent.grid.data.GridAgentData.{
 }
 import edu.ie3.simona.model.control.TappingGroupModel
 import edu.ie3.simona.model.grid.Transformer3wPowerFlowCase.{
+  PowerFlowCaseA,
   PowerFlowCaseB,
   PowerFlowCaseC,
 }
@@ -110,14 +111,9 @@ trait TransformerTapPositionChange {
       val transformers = gridComponents.transformers.filter(t =>
         nodesInSuperiorGrid.contains(t.hvNodeUuid)
       )
-      val transformers3w = gridComponents.transformers3w.filter { t =>
-        t.powerFlowCase match {
-          case PowerFlowCaseB =>
-            nodesInSuperiorGrid.contains(t.hvNodeUuid)
-          case PowerFlowCaseC =>
-            nodesInSuperiorGrid.contains(t.hvNodeUuid)
-        }
-      }
+      val transformers3w = gridComponents.transformers3w.filter(t =>
+        nodesInSuperiorGrid.contains(t.hvNodeUuid)
+      )
 
       val allTransformers: Set[TransformerTapping] =
         transformers ++ transformers3w
