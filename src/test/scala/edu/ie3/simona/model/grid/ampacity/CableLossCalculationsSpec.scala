@@ -18,7 +18,6 @@ import edu.ie3.util.quantities.electro.{
   SpecificResistance,
 }
 import edu.ie3.util.quantities.energy.{PowerPerLength, WattsPerMeter}
-import edu.ie3.util.quantities.thermal.KelvinMetersPerWatt
 import edu.ie3.util.scala.quantities.DefaultQuantities.europeanSystemFrequency
 import edu.ie3.util.scala.quantities.SquantsUtils.RichSpecificCapacitance
 import squants.electro.Volts

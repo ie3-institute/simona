@@ -35,7 +35,6 @@ import org.scalatest.matchers.should
 import org.scalatest.wordspec.AnyWordSpecLike
 import squants.energy.Kilowatts
 
-import java.util.{Optional, OptionalLong, UUID}
 import scala.jdk.CollectionConverters.*
 
 class ExtPrimaryServiceWorkerSpec

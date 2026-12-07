@@ -6,7 +6,6 @@
 
 package edu.ie3.simona.sim
 
-import com.typesafe.config.Config
 import edu.ie3.simona.agent.EnvironmentRefs
 import edu.ie3.simona.agent.grid.GridAgentCoordinator
 import edu.ie3.simona.agent.participant.ParticipantAgent

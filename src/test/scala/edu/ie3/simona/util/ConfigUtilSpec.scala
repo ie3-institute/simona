@@ -22,7 +22,6 @@ import edu.ie3.datamodel.models.result.{
 import edu.ie3.simona.config.ConfigParams.ResultKafkaParams
 import edu.ie3.simona.config.OutputConfig.*
 import edu.ie3.simona.config.RuntimeConfig.*
-import edu.ie3.simona.config.SimonaConfig.apply as _
 import edu.ie3.simona.config.{OutputConfig, SimonaConfig}
 import edu.ie3.simona.event.notifier.NotifierConfig
 import edu.ie3.simona.exceptions.InvalidConfigParameterException
@@ -32,7 +31,6 @@ import edu.ie3.simona.util.ConfigUtil.NotifierIdentifier.*
 import org.scalatest.prop.{TableDrivenPropertyChecks, TableFor2}
 
 import java.util
-import java.util.UUID
 
 class ConfigUtilSpec
     extends UnitSpec
