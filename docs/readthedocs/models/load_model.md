@@ -182,5 +182,5 @@ A file is named ``markov_<name>.json``, where ``<name>`` consists of up to 11 le
 - The seed of each load is derived from its uuid, so that simulations are reproducible.
 - Before the simulation start, or a later start of operation, the chain is run for one day to get an initial state.
 - With reference *"power"*, the model is not scaled, since its maximal power is the maximum of all training data. Only the configured ``scaling`` is applied.
-- With reference *"energy"*, the model is scaled to ``eConsAnnual``. This is not supported yet, since the PowerSystemDataModel does not provide an energy scaling for Markov models so far. The simulation fails at model creation.
+- With reference *"energy"*, the model is scaled to ``eConsAnnual``, using the energy scaling of the Markov model provided by the PowerSystemDataModel.
 - Forecasts are not supported. Therefore, Markov load models only provide power limit flexibility.

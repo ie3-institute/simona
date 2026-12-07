@@ -25,8 +25,8 @@ import edu.ie3.simona.test.common.input.LoadInputTestData
 import edu.ie3.simona.test.helper.TestResourceHelper
 import edu.ie3.simona.test.matchers.DoubleMatchers
 import edu.ie3.util.TimeUtil
+import edu.ie3.util.quantities.energy.{ApparentPower, Kilovoltamperes}
 import edu.ie3.util.scala.quantities.DefaultQuantities.{onePU, zeroKW}
-import edu.ie3.util.scala.quantities.{ApparentPower, Kilovoltamperes}
 import squants.Power
 import squants.energy.{KilowattHours, Kilowatts, Watts}
 
@@ -177,6 +177,7 @@ class MarkovLoadModelSpec
         .create()
 
       model.referenceScalingFactor should approximate(2d)
+      model.sRated should approximate(Kilovoltamperes(2d * 4d / 0.95))
     }
 
     "warm up the Markov chain before the start of operation" in {

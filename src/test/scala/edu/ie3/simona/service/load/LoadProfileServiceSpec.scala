@@ -271,7 +271,7 @@ class LoadProfileServiceSpec
           serviceRef shouldBe loadProfileService
           firstDataTick shouldBe 0L
           maxPower shouldBe Some(Kilowatts(4d))
-          energyScaling shouldBe None
+          energyScaling.isDefined shouldBe true
           resolution shouldBe 900L
 
         case unexpected =>

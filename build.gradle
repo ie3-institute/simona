@@ -163,6 +163,7 @@ dependencies {
 
   // needed, because scala won't compile otherwise
   implementation 'org.influxdb:influxdb-java:2.25'
+  implementation 'tools.jackson.core:jackson-databind:3.2.4'
 
   // optimization
   implementation "com.github.vagmcs:optimus_${scalaVersion}:3.4.5"
