@@ -26,7 +26,7 @@ import edu.ie3.simona.service.primary.PrimaryServiceProxy
 import edu.ie3.simona.service.results.ResultServiceProxy
 import edu.ie3.simona.service.weather.WeatherService
 import edu.ie3.simona.test.common.result.CongestedComponentsTestData
-import edu.ie3.simona.test.common.{ConfigTestData, TestSpawnerTyped}
+import edu.ie3.simona.test.common.TestSpawnerTyped
 import org.apache.pekko.actor.testkit.typed.scaladsl.{
   ActorTestKitBase,
   TestProbe,
@@ -41,9 +41,10 @@ import org.mockito.Mockito.when
 import squants.electro.Kilovolts
 import squants.energy.Megawatts
 
+import java.time.ZonedDateTime
+
 trait CongestionTestBaseData
-    extends ConfigTestData
-    with CongestedComponentsTestData
+    extends CongestedComponentsTestData
     with TestSpawnerTyped {
   this: ActorTestKitBase =>
 
