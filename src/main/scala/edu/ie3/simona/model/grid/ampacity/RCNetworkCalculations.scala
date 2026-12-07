@@ -128,8 +128,6 @@ object RCNetworkCalculations extends LazyLogging {
     // TODO DF check this
      */
 
-    val soilCapacitance = currentLineModel.thermalCapacityCe
-
     val acResistance = CableLossCalculations.calcAcResistance(
       cableSetup.specificElectricResistance,
       cableSetup.conductor.material.getElectricalResistivityTemperatureCoefficient,
@@ -309,6 +307,15 @@ object RCNetworkCalculations extends LazyLogging {
               temperatureDifference,
             ).getOrElse(t4Base)
         }
+
+    val soilCapacitance =
+      if state.dryZoneActive then
+        calcSoilThermalCapacityDryZone(
+          currentLineModel.soilType.getVolumetricHeatCapacity.toSquantsJoulePerCubicMeterKelvin,
+          currentLineModel.depthCables,
+          maxJackDiameter,
+        )
+      else currentLineModel.thermalCapacityCe
 
     /* Split Capacitance with van-Wormer Coefficient */
     val (

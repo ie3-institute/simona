@@ -127,6 +127,34 @@ object SoilThermalResistanceCalculations extends LazyLogging {
     )
   }
 
+  /** Calculates the thermal capacity of the soil region for the two-layer dry
+    * zone model. The soil is represented as an annular region from the cable
+    * outer radius to the Kennelly-equivalent outer radius, r_outer = r_cable *
+    * k, where k is the Kennelly geometric factor. The total capacitance is C =
+    * c_v * pi * (r_outer^2 - r_cable^2).
+    *
+    * @param volumetricHeatCapacity
+    *   The volumetric heat capacity of the soil.
+    * @param depthCable
+    *   The laying depth of the cable (negative).
+    * @param cableDiameter
+    *   The outer diameter of the cable.
+    * @return
+    *   The thermal capacity of the soil region per unit cable length.
+    */
+  def calcSoilThermalCapacityDryZone(
+      volumetricHeatCapacity: VolumetricHeatCapacity,
+      depthCable: Length,
+      cableDiameter: Length,
+  ): ThermalCapacityPerLength = {
+    val rCable = cableDiameter.toMeters / 2d
+    val lnK = calcGeometricFactor(depthCable, cableDiameter)
+    val k = exp(lnK)
+    val rOuter = rCable * k
+    val area = SquareMeters(Pi * (rOuter * rOuter - rCable * rCable))
+    volumetricHeatCapacity * area
+  }
+
   /** Calculates the thermal resistivity of the middle single core cable
     * (hottest cable) for a flat formation of three single core cables. Cable
     * formation: (A) --- (B) --- (C). Reference Anders Rating of electric power

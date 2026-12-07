@@ -28,7 +28,7 @@ import edu.ie3.util.quantities.thermal.{
 }
 import edu.ie3.util.scala.quantities.QuantityConversionUtils.*
 import squants.electro.ElectricPotential
-import squants.space.{Length, Meters, SquareMeters}
+import squants.space.{Length, Meters}
 import squants.{ElectricCurrent, Temperature}
 import tech.units.indriya.quantity.Quantities
 
@@ -408,9 +408,18 @@ object LineSegmentThermalModel {
       )
 
     val thermalCapacityCe: ThermalCapacityPerLength =
-      lineSegmentModel.soilType.getVolumetricHeatCapacity.toSquantsJoulePerCubicMeterKelvin * SquareMeters(
-        1d
-      ) // FIXME DF Proper size of the area need to be determined.
+      calcSoilThermalCapacityDryZone(
+        lineSegmentModel.soilType.getVolumetricHeatCapacity.toSquantsJoulePerCubicMeterKelvin,
+        lineSegmentModel.depthCables,
+        cableSetup.layersJackElements
+          .map(_.outerDiameter)
+          .maxOption
+          .getOrElse(
+            throw new IllegalArgumentException(
+              "Jack layer expected but not found for soil thermal capacity calculation"
+            )
+          ),
+      )
 
     val thermalCapacityCb = lineSegmentModel.cableBed.fold(
       JoulesPerMeterKelvin(0d)

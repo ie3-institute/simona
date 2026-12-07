@@ -18,7 +18,6 @@ import edu.ie3.util.scala.quantities.SquantsUtils.RichSpecificCapacitance
 import org.scalatest.matchers.should.Matchers
 import squants.electro.{Kilovolts, Volts}
 import squants.energy.{KilowattHours, Kilowatts}
-import squants.space.SquareMeters
 import squants.thermal.Celsius
 import squants.{Amperes, Energy, Kelvin, Meters, Power, Temperature}
 
@@ -54,7 +53,7 @@ class LineSegmentThermalModelSpec
           cigreLandCable33kVLineSegmentThermalModel,
           20d,
           537d,
-          90.06585315340433, // approx 90°C
+          90.06323851210671, // approx 90°C
         ), // CIGRE TB880 S. 205
         (
           3600L,
@@ -62,7 +61,7 @@ class LineSegmentThermalModelSpec
           cigreLandCable33kVLineSegmentThermalModel,
           20d,
           537d,
-          39.133305961575985,
+          39.121387201467826,
         ),
         (
           72000L,
@@ -70,7 +69,7 @@ class LineSegmentThermalModelSpec
           cigreLandCable33kVLineSegmentThermalModel,
           5d,
           537d,
-          75.24678516404786,
+          75.24416294402734,
         ),
         (
           72000L,
@@ -78,7 +77,7 @@ class LineSegmentThermalModelSpec
           andersLineSegmentThermalModel,
           15d,
           629d,
-          93.97025612125171,
+          93.96992780151233,
         ), // a bit too much because of overestimated screen ac resistance, but on the safe side.
       )
 
@@ -283,9 +282,18 @@ class LineSegmentThermalModelSpec
         case None           => fail("Test model must provide a cable bed.")
       }
       val bedArea = bed.width * bed.height
+      val maxJackDiameter =
+        cigreT880LandCable33kVCableSetup.layersJackElements
+          .map(_.outerDiameter)
+          .maxOption
+          .getOrElse(
+            fail("Jack layer expected for soil thermal capacity calculation.")
+          )
 
-      initialized.thermalCapacityCe shouldBe volumetricHeatCapacity * SquareMeters(
-        1d
+      initialized.thermalCapacityCe shouldBe calcSoilThermalCapacityDryZone(
+        volumetricHeatCapacity,
+        model.depthCables,
+        maxJackDiameter,
       )
       initialized.thermalCapacityCb shouldBe volumetricHeatCapacity * bedArea
     }
