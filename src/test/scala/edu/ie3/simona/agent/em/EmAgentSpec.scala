@@ -186,7 +186,7 @@ class EmAgentSpec
           flexResult.getInputModel shouldBe emInput.getUuid
           flexResult.getTime shouldBe 0.toDateTime
           flexResult.getpRef() should equalWithTolerance(0.asMegaWatt)
-          flexResult.getpMin() should equalWithTolerance(-.016.asMegaWatt)
+          flexResult.getpMin() should equalWithTolerance((-.016).asMegaWatt)
           flexResult.getpMax() should equalWithTolerance(.006.asMegaWatt)
       }
 
@@ -195,7 +195,7 @@ class EmAgentSpec
           emResult.getInputModel shouldBe emInput.getUuid
           emResult.getTime shouldBe simulationStart
           emResult.getP should equalWithTolerance(0.asMegaWatt)
-          emResult.getQ should equalWithTolerance(-.0004.asMegaVar)
+          emResult.getQ should equalWithTolerance((-.0004).asMegaVar)
       }
 
       // expect completion from EmAgent
@@ -239,17 +239,17 @@ class EmAgentSpec
         case FlexOptionsResultEvent(flexResult: PowerLimitFlexOptionsResult) =>
           flexResult.getInputModel shouldBe emInput.getUuid
           flexResult.getTime shouldBe 300.toDateTime
-          flexResult.getpRef() should equalWithTolerance(-.005.asMegaWatt)
-          flexResult.getpMin() should equalWithTolerance(-.016.asMegaWatt)
-          flexResult.getpMax() should equalWithTolerance(-.005.asMegaWatt)
+          flexResult.getpRef() should equalWithTolerance((-.005).asMegaWatt)
+          flexResult.getpMin() should equalWithTolerance((-.016).asMegaWatt)
+          flexResult.getpMax() should equalWithTolerance((-.005).asMegaWatt)
       }
 
       resultProxy.expectMessageType[ParticipantResultEvent] match {
         case ParticipantResultEvent(emResult: EmResult) =>
           emResult.getInputModel shouldBe emInput.getUuid
           emResult.getTime shouldBe 300.toDateTime
-          emResult.getP should equalWithTolerance(-.005.asMegaWatt)
-          emResult.getQ should equalWithTolerance(-.0005.asMegaVar)
+          emResult.getP should equalWithTolerance((-.005).asMegaWatt)
+          emResult.getQ should equalWithTolerance((-.0005).asMegaVar)
       }
 
       // expect completion from EmAgent
@@ -351,7 +351,7 @@ class EmAgentSpec
           flexResult.getInputModel shouldBe emInput.getUuid
           flexResult.getTime shouldBe 0.toDateTime
           flexResult.getpRef() should equalWithTolerance(0.asMegaWatt)
-          flexResult.getpMin() should equalWithTolerance(-.016.asMegaWatt)
+          flexResult.getpMin() should equalWithTolerance((-.016).asMegaWatt)
           flexResult.getpMax() should equalWithTolerance(.006.asMegaWatt)
       }
 
@@ -360,7 +360,7 @@ class EmAgentSpec
           emResult.getInputModel shouldBe emInput.getUuid
           emResult.getTime shouldBe simulationStart
           emResult.getP should equalWithTolerance(0.asMegaWatt)
-          emResult.getQ should equalWithTolerance(-.0004.asMegaVar)
+          emResult.getQ should equalWithTolerance((-.0004).asMegaVar)
       }
 
       // expect completion from EmAgent
@@ -421,7 +421,7 @@ class EmAgentSpec
           flexResult.getInputModel shouldBe emInput.getUuid
           flexResult.getTime shouldBe 300.toDateTime
           flexResult.getpRef() should equalWithTolerance(0.asMegaWatt)
-          flexResult.getpMin() should equalWithTolerance(-.014.asMegaWatt)
+          flexResult.getpMin() should equalWithTolerance((-.014).asMegaWatt)
           flexResult.getpMax() should equalWithTolerance(.008.asMegaWatt)
       }
 
@@ -534,7 +534,7 @@ class EmAgentSpec
           flexResult.getInputModel shouldBe emInput.getUuid
           flexResult.getTime shouldBe 0.toDateTime
           flexResult.getpRef() should equalWithTolerance(0.asMegaWatt)
-          flexResult.getpMin() should equalWithTolerance(-.016.asMegaWatt)
+          flexResult.getpMin() should equalWithTolerance((-.016).asMegaWatt)
           flexResult.getpMax() should equalWithTolerance(.006.asMegaWatt)
       }
 
@@ -543,7 +543,7 @@ class EmAgentSpec
           emResult.getInputModel shouldBe emInput.getUuid
           emResult.getTime shouldBe 0.toDateTime
           emResult.getP should equalWithTolerance(0.asMegaWatt)
-          emResult.getQ should equalWithTolerance(-.0004.asMegaVar)
+          emResult.getQ should equalWithTolerance((-.0004).asMegaVar)
       }
 
       // expect completion from EmAgent
@@ -613,7 +613,7 @@ class EmAgentSpec
           flexResult.getInputModel shouldBe emInput.getUuid
           flexResult.getTime shouldBe 300.toDateTime
           flexResult.getpRef() should equalWithTolerance(0.asMegaWatt)
-          flexResult.getpMin() should equalWithTolerance(-.014.asMegaWatt)
+          flexResult.getpMin() should equalWithTolerance((-.014).asMegaWatt)
           flexResult.getpMax() should equalWithTolerance(.008.asMegaWatt)
       }
 
@@ -729,7 +729,7 @@ class EmAgentSpec
           flexResult.getInputModel shouldBe emInput.getUuid
           flexResult.getTime shouldBe 0.toDateTime
           flexResult.getpRef() should equalWithTolerance(0.asMegaWatt)
-          flexResult.getpMin() should equalWithTolerance(-.016.asMegaWatt)
+          flexResult.getpMin() should equalWithTolerance((-.016).asMegaWatt)
           flexResult.getpMax() should equalWithTolerance(.006.asMegaWatt)
       }
 

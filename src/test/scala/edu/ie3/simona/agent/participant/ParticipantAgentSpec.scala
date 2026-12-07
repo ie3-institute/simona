@@ -1005,7 +1005,7 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getInputModel shouldBe MockParticipantModel.uuid
             result.getTime shouldBe (8 * 3600).toDateTime
             result.getpRef() should equalWithTolerance(0.001.asMegaWatt)
-            result.getpMin() should equalWithTolerance(-0.001.asMegaWatt)
+            result.getpMin() should equalWithTolerance((-0.001).asMegaWatt)
             result.getpMax() should equalWithTolerance(0.003.asMegaWatt)
         }
 
@@ -1204,7 +1204,7 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getInputModel shouldBe MockParticipantModel.uuid
             result.getTime shouldBe (8 * 3600).toDateTime
             result.getpRef() should equalWithTolerance(0.001.asMegaWatt)
-            result.getpMin() should equalWithTolerance(-0.001.asMegaWatt)
+            result.getpMin() should equalWithTolerance((-0.001).asMegaWatt)
             result.getpMax() should equalWithTolerance(0.003.asMegaWatt)
         }
 
@@ -1287,7 +1287,7 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getInputModel shouldBe MockParticipantModel.uuid
             result.getTime shouldBe (12 * 3600).toDateTime
             result.getpRef() should equalWithTolerance(0.001.asMegaWatt)
-            result.getpMin() should equalWithTolerance(-0.001.asMegaWatt)
+            result.getpMin() should equalWithTolerance((-0.001).asMegaWatt)
             result.getpMax() should equalWithTolerance(0.003.asMegaWatt)
         }
 
