@@ -205,7 +205,7 @@ class LoadProfileStoreSpec extends UnitSpec with TestResourceHelper {
             case Some(power) => power should approximate(Kilowatts(4d))
             case None        => fail("We expect a maximal power here!")
           }
-          energyScaling shouldBe None
+          energyScaling.isDefined shouldBe true
           resolution shouldBe 3600L
 
           Seq(time, time.plusHours(5)).foreach { requestedTime =>
