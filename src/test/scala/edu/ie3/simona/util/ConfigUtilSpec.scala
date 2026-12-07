@@ -6,7 +6,7 @@
 
 package edu.ie3.simona.util
 
-import com.typesafe.config.ConfigFactory
+import com.typesafe.config.{Config, ConfigFactory}
 import edu.ie3.datamodel.models.result.connector.{
   LineResult,
   SwitchResult,
@@ -25,17 +25,53 @@ import edu.ie3.simona.config.RuntimeConfig.*
 import edu.ie3.simona.config.{OutputConfig, SimonaConfig}
 import edu.ie3.simona.event.notifier.NotifierConfig
 import edu.ie3.simona.exceptions.InvalidConfigParameterException
-import edu.ie3.simona.test.common.{ConfigTestData, UnitSpec}
+import edu.ie3.simona.test.common.UnitSpec
 import edu.ie3.simona.util.ConfigUtil.*
 import edu.ie3.simona.util.ConfigUtil.NotifierIdentifier.*
 import org.scalatest.prop.{TableDrivenPropertyChecks, TableFor2}
 
 import java.util
 
-class ConfigUtilSpec
-    extends UnitSpec
-    with TableDrivenPropertyChecks
-    with ConfigTestData {
+class ConfigUtilSpec extends UnitSpec with TableDrivenPropertyChecks {
+
+  private val typesafeConfig: Config = ConfigFactory
+    .parseString(
+      """
+      |simona {
+      |  simulationName = "ConfigUtilSpec"
+      |
+      |  time {
+      |    startDateTime = "2011-05-01T00:00:00Z"
+      |    endDateTime = "2011-05-01T01:00:00Z"
+      |  }
+      |
+      |  input {
+      |    grid {
+      |      datasource {
+      |        id = "csv"
+      |      }
+      |    }
+      |  }
+      |
+      |  output {
+      |    base {
+      |      dir = "testOutput/"
+      |      addTimestampToOutputDir = false
+      |    }
+      |  }
+      |
+      |  powerflow {
+      |    maxSweepPowerDeviation = 1E-5
+      |    stopOnFailure = true
+      |    newtonraphson {
+      |      epsilon = [1E-12]
+      |      iterations = 50
+      |    }
+      |  }
+      |}
+      |""".stripMargin
+    )
+    .resolve()
 
   "The em config util" should {
     "be created correctly with valid data" in {
@@ -97,6 +133,54 @@ class ConfigUtilSpec
             )
         }
       }
+    }
+
+    "apply participant-specific parameters to the default configs" in {
+      val participantModelConfig = ConfigFactory.parseString(
+        """simona.runtime.participant.load = {
+      |  calculateMissingReactivePowerWithModel = false
+      |  scaling = 1.0
+      |  modelBehaviour = "fix"
+      |  reference = "power"
+      |}
+      |
+      |simona.runtime.participant.fixedFeedIn = {
+      |  calculateMissingReactivePowerWithModel = false
+      |  scaling = 1.0
+      |}""".stripMargin
+      )
+
+      val config =
+        participantModelConfig.withFallback(typesafeConfig).resolve()
+      val simonaConfig = SimonaConfig(config)
+      val participantConfigUtil =
+        ConfigUtil.ParticipantConfigUtil(simonaConfig.runtime.participant)
+
+      val loadParameters = new util.HashMap[String, String]()
+      loadParameters.put("scaling", "1.3")
+      loadParameters.put("modelBehaviour", "profile")
+      loadParameters.put("reference", "energy")
+
+      participantConfigUtil.getOrDefault[LoadRuntimeConfig](
+        "49f250fa-41ff-4434-a083-79c98d260a76",
+        loadParameters,
+      ) shouldBe LoadRuntimeConfig(
+        calculateMissingReactivePowerWithModel = false,
+        scaling = 1.3,
+        modelBehaviour = "profile",
+        reference = "energy",
+      )
+
+      val fixedFeedInParameters = new util.HashMap[String, String]()
+      fixedFeedInParameters.put("scaling", "1.3")
+
+      participantConfigUtil.getOrDefault[FixedFeedInRuntimeConfig](
+        "fb8f1443-1843-4ecd-a94a-59be8148397f",
+        fixedFeedInParameters,
+      ) shouldBe FixedFeedInRuntimeConfig(
+        calculateMissingReactivePowerWithModel = false,
+        scaling = 1.3,
+      )
     }
   }
 
