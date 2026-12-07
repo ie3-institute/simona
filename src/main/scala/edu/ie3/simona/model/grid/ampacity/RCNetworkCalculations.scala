@@ -308,14 +308,7 @@ object RCNetworkCalculations extends LazyLogging {
             ).getOrElse(t4Base)
         }
 
-    val soilCapacitance =
-      if state.dryZoneActive then
-        calcSoilThermalCapacityDryZone(
-          currentLineModel.soilType.getVolumetricHeatCapacity.toSquantsJoulePerCubicMeterKelvin,
-          currentLineModel.depthCables,
-          maxJackDiameter,
-        )
-      else currentLineModel.thermalCapacityCe
+    val soilCapacitance = currentLineModel.thermalCapacityCe
 
     /* Split Capacitance with van-Wormer Coefficient */
     val (
