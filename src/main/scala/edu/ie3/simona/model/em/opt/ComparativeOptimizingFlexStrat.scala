@@ -156,21 +156,26 @@ object ComparativeOptimizingFlexStrat {
         modelUuid = modelUuid,
         objectiveFactories = Seq(
           "OPT_CLM_NC_MINABS",
+          "OPT_CLM_HC_MINABS",
           "OPT_CLM_SC_MINABS",
+          "OPT_SEM_MINABS",
+          "OPT_SPM_NC_MINABS",
           "OPT_SPM_HC_MINABS",
           "OPT_SPM_BC_MINABS",
         ).map(stratId => stratId -> EmModelStrat.getSingleModel(stratId)),
         referenceModelId = "OPT_SPM_BC_MINABS",
       )
-    case "COMP_PRICE" =>
+    case "COMP_PR" =>
       ComparativeOptimizingFlexStrat(
         sampleTime = sampleTime,
         predictionHorizon = predictionHorizon,
         modelUuid = modelUuid,
         objectiveFactories = Seq(
           "OPT_CLM_NC_PR",
+          "OPT_CLM_HC_PR",
           "OPT_CLM_SC_PR",
           "OPT_SEM_PR",
+          "OPT_SPM_NC_PR",
           "OPT_SPM_HC_PR",
           "OPT_SPM_BC_PR",
         ).map(stratId => stratId -> EmModelStrat.getSingleModel(stratId)),
