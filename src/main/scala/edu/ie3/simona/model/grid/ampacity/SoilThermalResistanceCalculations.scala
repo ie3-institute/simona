@@ -268,7 +268,13 @@ object SoilThermalResistanceCalculations extends LazyLogging {
           depth,
           0.0,
         )
-      else
+      else if depth > sorted(1)._2 then {
+        throw new IllegalArgumentException(
+          s"Non-uniform soil T4 cannot be calculated: the cable at depth $depth m " +
+            s"lies within a third covering soil layer, but only a cable within the top " +
+            s"two layers is supported."
+        )
+      } else
         // Cable in the layer below the top layer: t = thickness of the top
         // layer, a = distance to its lower boundary, h = distance to surface.
         (

@@ -522,6 +522,63 @@ class LineThermalModelCalculationsSpec
     }
   }
 
+  "throw an exception from the non-uniform soil T4 when the cable lies in a third layer" in {
+    val topSoilType = new SoilType(
+      UUID.randomUUID(),
+      "topSoil",
+      Quantities.getQuantity(1.0, KELVIN_METRE_PER_WATT),
+      Quantities.getQuantity(2.5, KELVIN_METRE_PER_WATT),
+      Quantities.getQuantity(1.0, JOULE_PER_CUBIC_METRE_KELVIN),
+      Quantities.getQuantity(15.0, CELSIUS),
+    )
+    val secondSoilType = new SoilType(
+      UUID.randomUUID(),
+      "secondSoil",
+      Quantities.getQuantity(2.0, KELVIN_METRE_PER_WATT),
+      Quantities.getQuantity(1.5, KELVIN_METRE_PER_WATT),
+      Quantities.getQuantity(1.0, JOULE_PER_CUBIC_METRE_KELVIN),
+      Quantities.getQuantity(15.0, CELSIUS),
+    )
+    val thirdSoilType = new SoilType(
+      UUID.randomUUID(),
+      "thirdSoil",
+      Quantities.getQuantity(3.0, KELVIN_METRE_PER_WATT),
+      Quantities.getQuantity(2.0, KELVIN_METRE_PER_WATT),
+      Quantities.getQuantity(1.0, JOULE_PER_CUBIC_METRE_KELVIN),
+      Quantities.getQuantity(15.0, CELSIUS),
+    )
+    val soilLayers = Seq(
+      LineSegmentThermalModel.SoilLayerInfo(
+        topSoilType,
+        Meters(0.0),
+        Meters(-0.4),
+      ),
+      LineSegmentThermalModel.SoilLayerInfo(
+        secondSoilType,
+        Meters(-0.4),
+        Meters(-0.6),
+      ),
+      LineSegmentThermalModel.SoilLayerInfo(
+        thirdSoilType,
+        Meters(-0.6),
+        Meters(-2.0),
+      ),
+    )
+    val temperatureDifference = Quantities.getQuantity(20.0, CELSIUS)
+    an[IllegalArgumentException] should be thrownBy {
+      calcThermalResistanceToSoilNonUniform(
+        LayoutFormation.FlatDistance,
+        Meters(-0.8),
+        Meters(0.044),
+        Meters(0.098),
+        WattsPerMeter(30.0),
+        WattsPerMeter(33.59),
+        WattsPerMeter(31.0),
+        soilLayers,
+        temperatureDifference,
+      )
+    }
+  }
   "return all correct thermal resistance for T4 / soil for three single core cables in flat formation" in {
 
     val cases = Table(
