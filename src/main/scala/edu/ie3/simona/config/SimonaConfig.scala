@@ -46,7 +46,7 @@ final case class SimonaConfig(
   def values: ConfigValue = writer.to(this)
 }
 
-object SimonaConfig {
+object SimonaConfig extends LazyLogging {
   // pure config start
   implicit def productHint[T]: ProductHint[T] =
     ProductHint[T](ConfigFieldMapping(CamelCase, CamelCase))
@@ -58,6 +58,24 @@ object SimonaConfig {
   /** Returns a writer for [[SimonaConfig]].
     */
   private def writer: ConfigWriter[SimonaConfig] = ConfigWriter[SimonaConfig]
+
+  private val allowedRootPaths = Set("simona")
+
+  private def warnUnexpectedRootPaths(config: Config): Unit =
+    config.root().keySet().asScala
+      .diff(allowedRootPaths)
+      .toList
+      .sorted
+      .foreach { path =>
+        logger.warn(
+          s"Unknown config path '$path', expected 'simona'."
+          )
+      }
+
+  def apply(typeSafeConfig: Config): SimonaConfig = {
+    warnUnexpectedRootPaths(typeSafeConfig)
+    apply(ConfigSource.fromConfig(typeSafeConfig))
+  }
 
   def apply(typeSafeConfig: Config): SimonaConfig =
     apply(ConfigSource.fromConfig(typeSafeConfig))
