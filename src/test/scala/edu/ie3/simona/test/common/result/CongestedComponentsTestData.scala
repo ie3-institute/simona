@@ -75,7 +75,7 @@ trait CongestedComponentsTestData extends NodeInputTestData with DbfsTestGrid {
     60.164118.asOhm,
     199.750106.asOhm,
     12.985.asNanoSiemens,
-    -519.4864.asNanoSiemens,
+    (-519.4864).asNanoSiemens,
     1.5.asPercent,
     0.asDegreeGeom,
     0,

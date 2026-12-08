@@ -41,8 +41,6 @@ import org.mockito.Mockito.when
 import squants.electro.Kilovolts
 import squants.energy.Megawatts
 
-import java.time.ZonedDateTime
-
 trait CongestionTestBaseData
     extends CongestedComponentsTestData
     with TestSpawnerTyped {
