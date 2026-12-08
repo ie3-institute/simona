@@ -24,14 +24,123 @@ import edu.ie3.simona.config.SimonaConfig.{
   TransformerControlGroup,
 }
 import edu.ie3.simona.exceptions.InvalidConfigParameterException
-import edu.ie3.simona.test.common.{ConfigTestData, UnitSpec}
+import edu.ie3.simona.test.common.UnitSpec
 import edu.ie3.simona.util.ConfigUtil.{CsvConfigUtil, NotifierIdentifier}
 import edu.ie3.util.TimeUtil
 
 import java.time.ZonedDateTime
 import scala.concurrent.duration.DurationInt
 
-class ConfigFailFastSpec extends UnitSpec with ConfigTestData {
+class ConfigFailFastSpec extends UnitSpec {
+
+  private val typesafeConfig = ConfigFactory
+    .parseString(
+      """
+      |simona.simulationName = "ConfigTestDataSimulation"
+      |
+      |simona.time.startDateTime = "2011-05-01T00:00:00Z"
+      |simona.time.endDateTime   = "2011-05-01T01:00:00Z"
+      |
+      |simona.input.grid.datasource.id = "csv"
+      |simona.input.grid.datasource.csvParams = {
+      |  directoryPath: "input/samples/vn_simona/fullGrid"
+      |  isHierarchic: false
+      |  csvSep: ","
+      |}
+      |simona.input.primary.csvParams = {
+      |  directoryPath: "input/samples/two_winding"
+      |  isHierarchic: false
+      |  csvSep: ","
+      |}
+      |simona.input.weather.datasource = {
+      |  scheme = "icon"
+      |  sampleParams.use = true
+      |  coordinateSource.sampleParams.use = true
+      |}
+      |
+      |simona.output.base.dir = "testOutput/"
+      |simona.output.sink.csv {
+      |  fileFormat = ".csv"
+      |  filePrefix = ""
+      |  fileSuffix = ""
+      |}
+      |
+      |simona.output.grid = {
+      |  notifier = "grid"
+      |  nodes = false
+      |  lines = false
+      |  switches = false
+      |  transformers2w = false
+      |  transformers3w = false
+      |}
+      |simona.output.participant.defaultConfig = {
+      |    notifier = "default"
+      |    powerRequestReply = false
+      |    simulationResult = false
+      |}
+      |simona.output.participant.individualConfigs = []
+      |simona.output.thermal = {
+      |  defaultConfig = {
+      |    notifier = "default",
+      |    simulationResult = false
+      |  }
+      |  individualConfigs = []
+      |}
+      |
+      |simona.runtime.participant.requestVoltageDeviationThreshold = 1E-14
+      |simona.runtime.participant.load = {
+      |  calculateMissingReactivePowerWithModel = false
+      |  scaling = 1.0
+      |  modelBehaviour = "fix"
+      |  reference = "power"
+      |}
+      |simona.runtime.participant.fixedFeedIn = {
+      |  calculateMissingReactivePowerWithModel = false
+      |  scaling = 1.0
+      |}
+      |
+      |simona.runtime.participant.pv = {
+      |  calculateMissingReactivePowerWithModel = false
+      |  scaling = 1.0
+      |}
+      |
+      |simona.runtime.participant.wec = {
+      |  calculateMissingReactivePowerWithModel = false
+      |  scaling = 1.0
+      |}
+      |
+      |simona.runtime.participant.evcs = {
+      |  calculateMissingReactivePowerWithModel = false
+      |  scaling = 1.0
+      |}
+      |
+      |simona.runtime.participant.hp = {
+      |       calculateMissingReactivePowerWithModel = false
+      |       scaling = 1.0
+      |}
+      |
+      |simona.runtime.participant.storage = {
+      |  calculateMissingReactivePowerWithModel = false
+      |  scaling = 1.0
+      |}
+      |
+      |simona.runtime.participant.em = {
+      |  calculateMissingReactivePowerWithModel = false
+      |  scaling = 1.0
+      |}
+      |
+      |simona.powerflow.maxSweepPowerDeviation = 1E-5
+      |simona.powerflow.stopOnFailure = true
+      |simona.powerflow.newtonraphson.epsilon = [1E-12]
+      |simona.powerflow.newtonraphson.iterations = 50
+      |
+      |simona.gridConfig.refSystems = []
+      |""".stripMargin
+    )
+    .resolve()
+
+  private val simonaConfig: SimonaConfig = SimonaConfig(typesafeConfig)
+
   "Validating the configs" when {
     "validating the simona config" when {
       "Checking date input" should {
@@ -450,131 +559,21 @@ class ConfigFailFastSpec extends UnitSpec with ConfigTestData {
         "let a valid uniform config pass if only default config is given" in {
           val participantModelConfig = ConfigFactory.parseString(
             """simona.runtime.participant.load = {
-              |  defaultConfig = {
-              |    uuids = ["default"]
-              |    scaling = 1.0
-              |    modelBehaviour = "fix"
-              |    reference = "power"
-              |  }
-              |  individualConfigs = []
+              |  calculateMissingReactivePowerWithModel = false
+              |  uuids = ["default"]
+              |  scaling = 1.0
+              |  modelBehaviour = "fix"
+              |  reference = "power"
               |}
               |
               |simona.runtime.participant.fixedFeedIn = {
-              |  defaultConfig = {
-              |     uuids = ["default"]
-              |     scaling = 1.0
-              |  }
-              |  individualConfigs = []
+              |  calculateMissingReactivePowerWithModel = false
+              |  uuids = ["default"]
+              |  scaling = 1.0
               |}""".stripMargin
           )
           val config =
             participantModelConfig.withFallback(typesafeConfig).resolve()
-          val simonaConfig = SimonaConfig(config)
-
-          noException shouldBe thrownBy {
-            ConfigFailFast invokePrivate checkParticipantRuntimeConfiguration(
-              simonaConfig.runtime.participant
-            )
-          }
-        }
-
-        "let a valid config with specific load and fixed feed in model config pass" in {
-          val loadModelConfig = ConfigFactory.parseString(
-            """simona.runtime.participant.load = {
-              |  defaultConfig = {
-              |    calculateMissingReactivePowerWithModel = false
-              |    uuids = ["default"]
-              |    scaling = 1.0
-              |    modelBehaviour = "fix"
-              |    reference = "power"
-              |  }
-              |  individualConfigs = [
-              |    {
-              |     calculateMissingReactivePowerWithModel = false
-              |      uuids = ["49f250fa-41ff-4434-a083-79c98d260a76"]
-              |      scaling = 1.3
-              |      modelBehaviour = "profile"
-              |      reference = "power"
-              |    }
-              |  ]
-              |}
-              |
-              |simona.runtime.participant.fixedFeedIn = {
-              |  defaultConfig = {
-              |       calculateMissingReactivePowerWithModel = false
-              |       uuids = ["default"]
-              |       scaling = 1.0
-              |  }
-              |  individualConfigs = [
-              |    {
-              |       calculateMissingReactivePowerWithModel = false
-              |       uuids = ["49f250fa-41ff-4434-a083-79c98d260a76"]
-              |       scaling = 1.3
-              |    }
-              |  ]
-              |}""".stripMargin
-          )
-          val config =
-            loadModelConfig.withFallback(typesafeConfig).resolve()
-          val simonaConfig = SimonaConfig(config)
-
-          noException shouldBe thrownBy {
-            ConfigFailFast invokePrivate checkParticipantRuntimeConfiguration(
-              simonaConfig.runtime.participant
-            )
-          }
-        }
-
-        "let a valid list of load and fixed feed in individual configs pass" in {
-          val loadModelConfig = ConfigFactory.parseString(
-            """simona.runtime.participant.load = {
-              |  defaultConfig = {
-              |    calculateMissingReactivePowerWithModel = false
-              |    uuids = ["default"]
-              |    scaling = 1.0
-              |    modelBehaviour = "fix"
-              |    reference = "power"
-              |  }
-              |  individualConfigs = [
-              |    {
-              |     calculateMissingReactivePowerWithModel = false
-              |      uuids = ["49f250fa-41ff-4434-a083-79c98d260a76"]
-              |      scaling = 1.3
-              |      modelBehaviour = "profile"
-              |      reference = "power"
-              |    },
-              |    {
-              |     calculateMissingReactivePowerWithModel = false
-              |      uuids = ["fb8f1443-1843-4ecd-a94a-59be8148397f"]
-              |      scaling = 1.5
-              |      modelBehaviour = "profile"
-              |      reference = "energy"
-              |      }
-              |  ]
-              |}
-              |
-              |simona.runtime.participant.fixedFeedIn = {
-              |  defaultConfig = {
-              |     calculateMissingReactivePowerWithModel = false
-              |     uuids = ["default"]
-              |     scaling = 1.0
-              |  }
-              |  individualConfigs = [
-              |    {
-              |       calculateMissingReactivePowerWithModel = false
-              |       uuids = ["49f250fa-41ff-4434-a083-79c98d260a76"]
-              |       scaling = 1.3
-              |    },
-              |    {
-              |      calculateMissingReactivePowerWithModel = false
-              |      uuids = ["fb8f1443-1843-4ecd-a94a-59be8148397f"]
-              |      scaling = 1.5
-              |    }
-              |  ]
-              |}""".stripMargin
-          )
-          val config =
-            loadModelConfig.withFallback(typesafeConfig).resolve()
           val simonaConfig = SimonaConfig(config)
 
           noException shouldBe thrownBy {
