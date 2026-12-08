@@ -266,8 +266,7 @@ class SimonaConfigSpec extends UnitSpec {
         .withFallback(minimalConfig)
         .resolve()
 
-      SimonaConfig(typoConfig).simulationName shouldBe
-        "ConfigTestDataSimulation"
+      SimonaConfig(typoConfig).simulationName.shouldBe("ConfigTestDataSimulation")
     }
 
   }
