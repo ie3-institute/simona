@@ -138,7 +138,7 @@ dependencies {
   /* config */
   implementation 'com.typesafe:config:1.4.10'
   implementation "com.github.scopt:scopt_${scalaVersion}:4.2.0" // cmd args parser
-  implementation "com.github.pureconfig:pureconfig-core_${scalaVersion}:0.17.11"
+  implementation "com.github.pureconfig:pureconfig-core_${scalaVersion}:0.17.12"
   implementation "com.github.pureconfig:pureconfig-generic-scala3_${scalaVersion}:0.17.12"
 
   // JTS
