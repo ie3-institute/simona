@@ -262,7 +262,7 @@ class SimonaConfigSpec extends UnitSpec {
 
     "warn about a misspelled root path and still load the Simona config" in {
       val typoConfig = ConfigFactory
-        .parseString("simon.gridConfig.refSystems = []")
+        .parseString("sim.gridConfig.refSystems = []")
         .withFallback(minimalConfig)
         .resolve()
 
