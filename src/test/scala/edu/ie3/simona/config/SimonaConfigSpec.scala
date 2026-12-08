@@ -259,5 +259,29 @@ class SimonaConfigSpec extends UnitSpec {
       )
     }
 
+  "warn about a misspelled root path and still load the simona config" in {
+    val typoConfig = ConfigFactory
+      .parseString("simon.gridConfig.refSystems = []")
+      .withFallback(typesafeConfig)
+      .resolve()
+
+    SimonaConfig.unexpectedRootPaths(typoConfig) shouldBe List("simon")
+
+    SimonaConfig(typoConfig).simulationName shouldBe
+      "ConfigTestDataSimulation"
+  }
+
+"detect an unexpected root path and still load the simona config" in {
+      val typoConfig = ConfigFactory
+        .parseString("""simon.gridConfig.refSystems = []""")
+        .withFallback(minimalConfig)
+        .resolve()
+
+      SimonaConfig.unexpectedRootPaths(typoConfig) shouldBe List("simon")
+
+      SimonaConfig(typoConfig).simulationName shouldBe
+        "ConfigTestDataSimulation"
+    }
+
   }
 }
