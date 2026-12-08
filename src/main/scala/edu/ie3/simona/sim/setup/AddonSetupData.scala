@@ -14,6 +14,7 @@ import edu.ie3.simona.service.ev.ExtEvDataService
 import edu.ie3.simona.service.primary.ExtPrimaryServiceWorker
 import edu.ie3.simona.service.results.ExtResultProvider
 import org.apache.pekko.actor.typed.ActorRef
+import org.slf4j.Logger
 
 /** Case class that holds information regarding the external data connections as
   * well as the actor references of the created services.
