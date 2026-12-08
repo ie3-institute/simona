@@ -555,8 +555,12 @@ class EmAgentIT
           case ParticipantResultEvent(emResult: EmResult) =>
             emResult.getInputModel shouldBe emInput.getUuid
             emResult.getTime shouldBe 0.toDateTime
-            emResult.getP should equalWithTolerance((-0.0046154528937).asMegaWatt)
-            emResult.getQ should equalWithTolerance((-0.0015170260043).asMegaVar)
+            emResult.getP should equalWithTolerance(
+              (-0.0046154528937).asMegaWatt
+            )
+            emResult.getQ should equalWithTolerance(
+              (-0.0015170260043).asMegaVar
+            )
         }
         resultServiceProxy.expectNoMessage()
         scheduler.expectMessage(Completion(emAgentActivation, Some(75)))
@@ -582,7 +586,9 @@ class EmAgentIT
           case ParticipantResultEvent(emResult: EmResult) =>
             emResult.getInputModel shouldBe emInput.getUuid
             emResult.getTime shouldBe 75.toDateTime
-            emResult.getP should equalWithTolerance((-0.004615452894).asMegaWatt)
+            emResult.getP should equalWithTolerance(
+              (-0.004615452894).asMegaWatt
+            )
             emResult.getQ should equalWithTolerance((-0.001517026004).asMegaVar)
         }
         resultServiceProxy.expectNoMessage()
@@ -636,7 +642,9 @@ class EmAgentIT
             emResult.getInputModel shouldBe emInput.getUuid
             emResult.getTime shouldBe 3675.toDateTime
             emResult.getP should equalWithTolerance(0.0002345471063.asMegaWatt)
-            emResult.getQ should equalWithTolerance((-0.00053219150027).asMegaVar)
+            emResult.getQ should equalWithTolerance(
+              (-0.00053219150027).asMegaVar
+            )
         }
         resultServiceProxy.expectNoMessage()
         scheduler.expectMessage(Completion(emAgentActivation, Some(6056)))
@@ -707,7 +715,9 @@ class EmAgentIT
             emResult.getInputModel shouldBe emInput.getUuid
             emResult.getTime shouldBe 7200.toDateTime
             emResult.getP should equalWithTolerance(0.00110985862915.asMegaWatt)
-            emResult.getQ should equalWithTolerance((-0.0002444905156).asMegaVar)
+            emResult.getQ should equalWithTolerance(
+              (-0.0002444905156).asMegaVar
+            )
         }
 
         scheduler.expectMessage(Completion(emAgentActivation, Some(7278)))
