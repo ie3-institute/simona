@@ -70,9 +70,6 @@ class TransformerModelSpec extends UnitSpec with TableDrivenPropertyChecks {
     ),
   )
 
-  private val startTime: ZonedDateTime = simonaConfig.time.simStartTime
-  private val endTime: ZonedDateTime = simonaConfig.time.simEndTime
-
   "A valid TransformerInput " should {
     "be validated without an exception" in new TransformerTestData {
       val unmodifiedTransformerInputModel: Transformer2WInput =

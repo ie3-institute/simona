@@ -65,9 +65,6 @@ class GridSpec extends UnitSpec with LineInputTestData with DefaultTestData {
     ),
   )
 
-  private val startTime: ZonedDateTime = simonaConfig.time.simStartTime
-  private val endTime: ZonedDateTime = simonaConfig.time.simEndTime
-
   private val _printAdmittanceMatrixOnMismatch
       : (DenseMatrix[Complex], DenseMatrix[Complex]) => Unit = {
     (actualMatrix, expectedMatrix) =>

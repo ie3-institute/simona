@@ -74,9 +74,6 @@ class VoltageRangeSpec
     ),
   )
 
-  private val startTime: ZonedDateTime = simonaConfig.time.simStartTime
-  private val endTime: ZonedDateTime = simonaConfig.time.simEndTime
-
   private given Conversion[Double, squants.Dimensionless] = (d: Double) =>
     Each(d)
 

@@ -73,9 +73,6 @@ class EmServiceCoreSpec extends ScalaTestWithActorTestKit with UnitSpec {
     ),
   )
 
-  private val startTime: ZonedDateTime = simonaConfig.time.simStartTime
-  private val endTime: ZonedDateTime = simonaConfig.time.simEndTime
-
   "An EmServiceCore" should {
     // logger used by some methods
     given Logger = LoggerFactory.getLogger(classOf[EmServiceCore])
