@@ -210,7 +210,7 @@ class AddonSetupDataSpec extends ScalaTestWithActorTestKit with UnitSpec {
           AddonSetupData.apply.update(emConnection, emRef),
           Some(emRef),
         ),
-        (AddonSetupData.apply, None, None),
+        (AddonSetupData.apply, None),
       )
 
       forAll(cases) { (extSimSetupData, expectedService) =>
