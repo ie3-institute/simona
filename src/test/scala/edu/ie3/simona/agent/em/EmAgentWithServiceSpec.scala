@@ -203,7 +203,7 @@ class EmAgentWithServiceSpec
           flexResult.getInputModel shouldBe emInput.getUuid
           flexResult.getTime shouldBe 0.toDateTime
           flexResult.getpRef() should equalWithTolerance(0.asMegaWatt)
-          flexResult.getpMin() should equalWithTolerance(-.016.asMegaWatt)
+          flexResult.getpMin() should equalWithTolerance((-.016).asMegaWatt)
           flexResult.getpMax() should equalWithTolerance(.006.asMegaWatt)
       }
 
@@ -547,7 +547,7 @@ class EmAgentWithServiceSpec
           flexResult.getInputModel shouldBe updatedEmInput.getUuid
           flexResult.getTime shouldBe 0.toDateTime
           flexResult.getpRef() should equalWithTolerance(0.asMegaWatt)
-          flexResult.getpMin() should equalWithTolerance(-.016.asMegaWatt)
+          flexResult.getpMin() should equalWithTolerance((-.016).asMegaWatt)
           flexResult.getpMax() should equalWithTolerance(.006.asMegaWatt)
       }
 
@@ -645,7 +645,7 @@ class EmAgentWithServiceSpec
       resultServiceProxy.expectMessageType[FlexOptionsResultEvent] match {
         case FlexOptionsResultEvent(result: PowerLimitFlexOptionsResult) =>
           result.getpRef should equalWithTolerance(0.asMegaWatt)
-          result.getpMin should equalWithTolerance(-0.016.asMegaWatt)
+          result.getpMin should equalWithTolerance((-0.016).asMegaWatt)
           result.getpMax should equalWithTolerance(0.006.asMegaWatt)
       }
 

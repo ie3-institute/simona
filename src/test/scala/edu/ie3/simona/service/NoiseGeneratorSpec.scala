@@ -14,7 +14,6 @@ import squants.radio.WattsPerSquareMeter
 import squants.thermal.Celsius
 import squants.time.Hours
 
-import scala.collection.mutable
 import scala.collection.immutable
 
 class NoiseGeneratorSpec extends UnitSpec {

@@ -36,13 +36,13 @@ import org.apache.pekko.actor.testkit.typed.scaladsl.{
 import org.slf4j.{Logger, LoggerFactory}
 import squants.energy.{Kilowatts, Power, Watts}
 
-import java.time.ZonedDateTime
 import java.util.UUID
+import scala.annotation.unused
 import scala.jdk.CollectionConverters.MapHasAsJava
 
 class EmServiceCoreSpec extends ScalaTestWithActorTestKit with UnitSpec {
 
-  private val simonaConfig: SimonaConfig = SimonaConfig(
+  @unused private val simonaConfig: SimonaConfig = SimonaConfig(
     input = InputConfig(
       grid = Grid(
         datasource = GridDatasource(
@@ -58,10 +58,8 @@ class EmServiceCoreSpec extends ScalaTestWithActorTestKit with UnitSpec {
     ),
     powerflow = Some(
       SimonaConfig.Powerflow(
-        maxSweepPowerDeviation = 1e-5,
         newtonraphson = SimonaConfig.Powerflow.Newtonraphson(
-          epsilon = List(1e-12),
-          iterations = 50,
+          epsilon = List(1e-12)
         ),
         stopOnFailure = true,
       )
@@ -72,9 +70,6 @@ class EmServiceCoreSpec extends ScalaTestWithActorTestKit with UnitSpec {
       endDateTime = "2011-05-01T01:00:00Z",
     ),
   )
-
-  private val startTime: ZonedDateTime = simonaConfig.time.simStartTime
-  private val endTime: ZonedDateTime = simonaConfig.time.simEndTime
 
   "An EmServiceCore" should {
     // logger used by some methods

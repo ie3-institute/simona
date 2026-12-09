@@ -49,7 +49,6 @@ import java.util.UUID
 import java.util.concurrent.LinkedBlockingQueue
 import scala.collection.concurrent.TrieMap
 import scala.collection.mutable
-import scala.concurrent.Await
 import scala.jdk.CollectionConverters.*
 
 class RunSimonaStandaloneIT

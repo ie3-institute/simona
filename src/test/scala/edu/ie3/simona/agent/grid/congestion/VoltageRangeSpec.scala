@@ -33,7 +33,7 @@ import org.apache.pekko.actor.testkit.typed.scaladsl.{
 }
 import squants.{Dimensionless, Each, Percent}
 
-import java.time.ZonedDateTime
+import scala.annotation.unused
 
 class VoltageRangeSpec
     extends ScalaTestWithActorTestKit
@@ -43,7 +43,7 @@ class VoltageRangeSpec
     with SubGridGateMokka
     with DbfsTestGrid {
 
-  private val simonaConfig: SimonaConfig = SimonaConfig(
+  @unused private val simonaConfig: SimonaConfig = SimonaConfig(
     input = InputConfig(
       grid = Grid(
         datasource = GridDatasource(
@@ -59,10 +59,8 @@ class VoltageRangeSpec
     ),
     powerflow = Some(
       SimonaConfig.Powerflow(
-        maxSweepPowerDeviation = 1e-5,
         newtonraphson = SimonaConfig.Powerflow.Newtonraphson(
-          epsilon = List(1e-12),
-          iterations = 50,
+          epsilon = List(1e-12)
         ),
         stopOnFailure = true,
       )
@@ -73,9 +71,6 @@ class VoltageRangeSpec
       endDateTime = "2011-05-01T01:00:00Z",
     ),
   )
-
-  private val startTime: ZonedDateTime = simonaConfig.time.simStartTime
-  private val endTime: ZonedDateTime = simonaConfig.time.simEndTime
 
   private given Conversion[Double, squants.Dimensionless] = (d: Double) =>
     Each(d)

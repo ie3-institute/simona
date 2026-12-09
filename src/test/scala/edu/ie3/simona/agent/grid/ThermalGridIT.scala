@@ -268,7 +268,7 @@ class ThermalGridIT
               AbstractThermalStorageResult(time, inputModel, qDot, energy)
             ) if inputModel == littleDomesticHotWaterStorageInput.getUuid =>
           time shouldBe 0.toDateTime
-          qDot should equalWithTolerance(-0.005405957260274.asMegaWatt)
+          qDot should equalWithTolerance((-0.005405957260274).asMegaWatt)
           energy should equalWithTolerance(0.000522.asMegaWattHour)
       }
       resultServiceProxy.expectNoMessage()
@@ -392,7 +392,7 @@ class ThermalGridIT
             ) =>
           inputModel shouldBe littleDomesticHotWaterStorageInput.getUuid
           time shouldBe 3600.toDateTime
-          qDot should equalWithTolerance(-0.005405957260273974.asMegaWatt)
+          qDot should equalWithTolerance((-0.005405957260273974).asMegaWatt)
           energy should equalWithTolerance(0.00045442553424658.asMegaWattHour)
       }
       resultServiceProxy.expectNoMessage()
@@ -525,7 +525,7 @@ class ThermalGridIT
             ) =>
           inputModel shouldBe littleDomesticHotWaterStorageInput.getUuid
           time shouldBe 21600.toDateTime
-          qDot should equalWithTolerance(-0.005497583655.asMegaWatt)
+          qDot should equalWithTolerance((-0.005497583655).asMegaWatt)
           energy should equalWithTolerance(0.00034555556.asMegaWattHour)
       }
       resultServiceProxy.expectNoMessage()
@@ -604,7 +604,7 @@ class ThermalGridIT
             ) =>
           inputModel shouldBe typicalHeatStorage.getUuid
           time shouldBe 23288.toDateTime
-          qDot should equalWithTolerance(-0.011.asMegaWatt)
+          qDot should equalWithTolerance((-0.011).asMegaWatt)
           energy should equalWithTolerance(0.01044.asMegaWattHour)
       }
       resultServiceProxy.expectNoMessage()
@@ -683,7 +683,7 @@ class ThermalGridIT
             ) =>
           inputModel shouldBe littleDomesticHotWaterStorageInput.getUuid
           time shouldBe 25200.toDateTime
-          qDot should equalWithTolerance(-0.00547586188.asMegaWatt)
+          qDot should equalWithTolerance((-0.00547586188).asMegaWatt)
           energy should equalWithTolerance(0.000255456274.asMegaWattHour)
       }
       resultServiceProxy.expectNoMessage()
@@ -833,7 +833,7 @@ class ThermalGridIT
             ) =>
           inputModel shouldBe littleDomesticHotWaterStorageInput.getUuid
           time shouldBe 28800.toDateTime
-          qDot should equalWithTolerance(-0.0054700501581.asMegaWatt)
+          qDot should equalWithTolerance((-0.0054700501581).asMegaWatt)
           energy should equalWithTolerance(
             0.00007901183561643826.asMegaWattHour
           )
@@ -1000,7 +1000,7 @@ class ThermalGridIT
             ) =>
           inputModel shouldBe littleDomesticHotWaterStorageInput.getUuid
           time shouldBe 32400.toDateTime
-          qDot should equalWithTolerance(-0.005463467444.asMegaWatt)
+          qDot should equalWithTolerance((-0.005463467444).asMegaWatt)
           energy should equalWithTolerance(0.000522.asMegaWattHour)
       }
       resultServiceProxy.expectNoMessage()
@@ -1364,7 +1364,7 @@ class ThermalGridIT
               AbstractThermalStorageResult(time, inputModel, qDot, energy)
             ) if inputModel == smallDomesticHotWaterStorageInput.getUuid =>
           time shouldBe 0.toDateTime
-          qDot should equalWithTolerance(-0.005496056547945205.asMegaWatt)
+          qDot should equalWithTolerance((-0.005496056547945205).asMegaWatt)
           energy should equalWithTolerance(0.00149814.asMegaWattHour)
       }
       resultServiceProxy.expectNoMessage()
@@ -1463,8 +1463,8 @@ class ThermalGridIT
         case ParticipantResultEvent(EmResult(time, uuid, p, q)) =>
           uuid shouldBe emInput.getUuid
           time shouldBe 1800.toDateTime
-          p should equalWithTolerance(-0.00292865377.asMegaWatt)
-          q should equalWithTolerance(-0.00096260194.asMegaVar)
+          p should equalWithTolerance((-0.00292865377).asMegaWatt)
+          q should equalWithTolerance((-0.00096260194).asMegaVar)
         case ThermalResultEvent(
               AbstractThermalStorageResult(time, inputModel, qDot, energy)
             ) =>
@@ -1504,14 +1504,14 @@ class ThermalGridIT
         case ParticipantResultEvent(EmResult(time, uuid, p, q)) =>
           uuid shouldBe emInput.getUuid
           time shouldBe 3600.toDateTime
-          p should equalWithTolerance(-0.00292865377.asMegaWatt)
-          q should equalWithTolerance(-0.00096260194.asMegaVar)
+          p should equalWithTolerance((-0.00292865377).asMegaWatt)
+          q should equalWithTolerance((-0.00096260194).asMegaVar)
         case ThermalResultEvent(
               AbstractThermalStorageResult(time, inputModel, qDot, energy)
             ) =>
           inputModel shouldBe smallDomesticHotWaterStorageInput.getUuid
           time shouldBe 3600.toDateTime
-          qDot should equalWithTolerance(-0.005496056547945205.asMegaWatt)
+          qDot should equalWithTolerance((-0.005496056547945205).asMegaWatt)
           energy should equalWithTolerance(0.0012691376438356.asMegaWattHour)
       }
       resultServiceProxy.expectNoMessage()
@@ -1546,8 +1546,8 @@ class ThermalGridIT
         case ParticipantResultEvent(EmResult(time, uuid, p, q)) =>
           uuid shouldBe emInput.getUuid
           time shouldBe 3750.toDateTime
-          p should equalWithTolerance(-0.00292865377.asMegaWatt)
-          q should equalWithTolerance(-0.0009626019.asMegaVar)
+          p should equalWithTolerance((-0.00292865377).asMegaWatt)
+          q should equalWithTolerance((-0.0009626019).asMegaVar)
         case ThermalResultEvent(
               AbstractThermalStorageResult(time, inputModel, qDot, energy)
             ) =>
@@ -1587,8 +1587,8 @@ class ThermalGridIT
         case ParticipantResultEvent(EmResult(time, uuid, p, q)) =>
           uuid shouldBe emInput.getUuid
           time shouldBe 5216.toDateTime
-          p should equalWithTolerance(-0.00292865377.asMegaWatt)
-          q should equalWithTolerance(-0.000962601944.asMegaVar)
+          p should equalWithTolerance((-0.00292865377).asMegaWatt)
+          q should equalWithTolerance((-0.000962601944).asMegaVar)
         case ThermalResultEvent(
               ThermalHouseResult(time, inputModel, qDot, indoorTemp)
             ) =>
@@ -1667,7 +1667,7 @@ class ThermalGridIT
             ) =>
           inputModel shouldBe typicalHeatStorage.getUuid
           time shouldBe 5400.toDateTime
-          qDot should equalWithTolerance(-0.011.asMegaWatt)
+          qDot should equalWithTolerance((-0.011).asMegaWatt)
           energy should equalWithTolerance(0.01044.asMegaWattHour)
       }
       resultServiceProxy.expectNoMessage()
@@ -1769,7 +1769,7 @@ class ThermalGridIT
             ) =>
           inputModel shouldBe smallDomesticHotWaterStorageInput.getUuid
           time shouldBe 7200.toDateTime
-          qDot should equalWithTolerance(-0.00549315011931065.asMegaWatt)
+          qDot should equalWithTolerance((-0.00549315011931065).asMegaWatt)
           energy should equalWithTolerance(0.001040135288.asMegaWattHour)
       }
       resultServiceProxy.expectNoMessage()
@@ -1866,8 +1866,8 @@ class ThermalGridIT
         case ParticipantResultEvent(EmResult(time, uuid, p, q)) =>
           uuid shouldBe emInput.getUuid
           time shouldBe 9200.toDateTime
-          p should equalWithTolerance(-0.0014023707.asMegaWatt)
-          q should equalWithTolerance(-0.00046093696.asMegaVar)
+          p should equalWithTolerance((-0.0014023707).asMegaWatt)
+          q should equalWithTolerance((-0.00046093696).asMegaVar)
         case ThermalResultEvent(
               AbstractThermalStorageResult(time, inputModel, qDot, energy)
             ) =>
@@ -1907,8 +1907,8 @@ class ThermalGridIT
         case ParticipantResultEvent(EmResult(time, uuid, p, q)) =>
           uuid shouldBe emInput.getUuid
           time shouldBe 10531.toDateTime
-          p should equalWithTolerance(-0.0014023707.asMegaWatt)
-          q should equalWithTolerance(-0.00046093696.asMegaVar)
+          p should equalWithTolerance((-0.0014023707).asMegaWatt)
+          q should equalWithTolerance((-0.00046093696).asMegaVar)
         case ThermalResultEvent(
               ThermalHouseResult(time, inputModel, qDot, indoorTemp)
             ) =>
@@ -1958,14 +1958,14 @@ class ThermalGridIT
         case ParticipantResultEvent(EmResult(time, uuid, p, q)) =>
           uuid shouldBe emInput.getUuid
           time shouldBe 10800.toDateTime
-          p should equalWithTolerance(-0.0014023707.asMegaWatt)
-          q should equalWithTolerance(-0.000460937.asMegaVar)
+          p should equalWithTolerance((-0.0014023707).asMegaWatt)
+          q should equalWithTolerance((-0.000460937).asMegaVar)
         case ThermalResultEvent(
               AbstractThermalStorageResult(time, inputModel, qDot, energy)
             ) =>
           inputModel shouldBe smallDomesticHotWaterStorageInput.getUuid
           time shouldBe 10800.toDateTime
-          qDot should equalWithTolerance(-0.005474387099011617.asMegaWatt)
+          qDot should equalWithTolerance((-0.005474387099011617).asMegaWatt)
           energy should equalWithTolerance(0.000803624658.asMegaWattHour)
       }
       resultServiceProxy.expectNoMessage()
@@ -1999,8 +1999,8 @@ class ThermalGridIT
         case ParticipantResultEvent(EmResult(time, uuid, p, q)) =>
           uuid shouldBe emInput.getUuid
           time shouldBe 10958.toDateTime
-          p should equalWithTolerance(-0.0014023706967.asMegaWatt)
-          q should equalWithTolerance(-0.000460936958.asMegaVar)
+          p should equalWithTolerance((-0.0014023706967).asMegaWatt)
+          q should equalWithTolerance((-0.000460936958).asMegaVar)
         case ThermalResultEvent(
               AbstractThermalStorageResult(time, inputModel, qDot, energy)
             ) =>
@@ -2040,8 +2040,8 @@ class ThermalGridIT
         case ParticipantResultEvent(EmResult(time, uuid, p, q)) =>
           uuid shouldBe emInput.getUuid
           time shouldBe 11638.toDateTime
-          p should equalWithTolerance(-0.0052023707.asMegaWatt)
-          q should equalWithTolerance(-0.0017099366.asMegaVar)
+          p should equalWithTolerance((-0.0052023707).asMegaWatt)
+          q should equalWithTolerance((-0.0017099366).asMegaVar)
         case ThermalResultEvent(
               ThermalHouseResult(time, inputModel, qDot, indoorTemp)
             ) =>
@@ -2107,8 +2107,8 @@ class ThermalGridIT
         case ParticipantResultEvent(EmResult(time, uuid, p, q)) =>
           uuid shouldBe emInput.getUuid
           time shouldBe 12000.toDateTime
-          p should equalWithTolerance(-0.00135705894.asMegaWatt)
-          q should equalWithTolerance(-0.0004460437.asMegaVar)
+          p should equalWithTolerance((-0.00135705894).asMegaWatt)
+          q should equalWithTolerance((-0.0004460437).asMegaVar)
         case ThermalResultEvent(
               ThermalHouseResult(time, inputModel, qDot, indoorTemp)
             ) =>
@@ -2151,8 +2151,8 @@ class ThermalGridIT
         case ParticipantResultEvent(EmResult(time, uuid, p, q)) =>
           uuid shouldBe emInput.getUuid
           time shouldBe 12139.toDateTime
-          p should equalWithTolerance(-0.00515705894.asMegaWatt)
-          q should equalWithTolerance(-0.00169504330.asMegaVar)
+          p should equalWithTolerance((-0.00515705894).asMegaWatt)
+          q should equalWithTolerance((-0.00169504330).asMegaVar)
         case ThermalResultEvent(
               ThermalHouseResult(time, inputModel, qDot, indoorTemp)
             ) =>
@@ -2284,7 +2284,7 @@ class ThermalGridIT
             ) =>
           inputModel shouldBe typicalHeatStorage.getUuid
           time shouldBe 24412.toDateTime
-          qDot should equalWithTolerance(-0.011.asMegaWatt)
+          qDot should equalWithTolerance((-0.011).asMegaWatt)
           energy should equalWithTolerance(0.01044.asMegaWattHour)
       }
       resultServiceProxy.expectNoMessage()
@@ -2359,7 +2359,7 @@ class ThermalGridIT
           case (uuid, time, qDot, energy)
               if uuid == smallDomesticHotWaterStorageInput.getUuid =>
             time shouldBe 25200.toDateTime
-            qDot should equalWithTolerance(-0.00543467835616.asMegaWatt)
+            qDot should equalWithTolerance((-0.00543467835616).asMegaWatt)
             energy should equalWithTolerance(0.000045288986.asMegaWattHour)
         }
       resultServiceProxy.expectNoMessage()
@@ -2558,7 +2558,7 @@ class ThermalGridIT
             ) =>
           inputModel shouldBe smallDomesticHotWaterStorageInput.getUuid
           time shouldBe 28800.toDateTime
-          qDot should equalWithTolerance(-0.0054634674439.asMegaWatt)
+          qDot should equalWithTolerance((-0.0054634674439).asMegaWatt)
           energy should equalWithTolerance(0.00149814.asMegaWattHour)
       }
       resultServiceProxy.expectNoMessage()
@@ -2662,7 +2662,7 @@ class ThermalGridIT
             ) =>
           inputModel shouldBe typicalHeatStorage.getUuid
           time shouldBe 31000.toDateTime
-          qDot should equalWithTolerance(-0.011.asMegaWatt)
+          qDot should equalWithTolerance((-0.011).asMegaWatt)
           energy should equalWithTolerance(0.00803222222.asMegaWattHour)
       }
       resultServiceProxy.expectNoMessage()
@@ -2781,7 +2781,7 @@ class ThermalGridIT
             ) =>
           inputModel shouldBe typicalHeatStorage.getUuid
           time shouldBe 41762.toDateTime
-          qDot should equalWithTolerance(-0.011.asMegaWatt)
+          qDot should equalWithTolerance((-0.011).asMegaWatt)
           energy should equalWithTolerance(0.005703888889.asMegaWattHour)
       }
       resultServiceProxy.expectNoMessage()
@@ -2996,7 +2996,7 @@ class ThermalGridIT
             ) =>
           inputModel shouldBe smallDomesticHotWaterStorageInput.getUuid
           time shouldBe 46800.toDateTime
-          qDot should equalWithTolerance(-0.005474387099.asMegaWatt)
+          qDot should equalWithTolerance((-0.005474387099).asMegaWatt)
           energy should equalWithTolerance(0.000405686137.asMegaWattHour)
       }
       resultServiceProxy.expectNoMessage()

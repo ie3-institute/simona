@@ -29,7 +29,6 @@ import edu.ie3.simona.config.OutputConfig.Base
 import edu.ie3.simona.config.{InputConfig, OutputConfig, SimonaConfig}
 import testutils.TestObjectFactory
 
-import java.time.ZonedDateTime
 import java.util.UUID
 
 class GridSpec extends UnitSpec with LineInputTestData with DefaultTestData {
@@ -64,9 +63,6 @@ class GridSpec extends UnitSpec with LineInputTestData with DefaultTestData {
       endDateTime = "2011-05-01T01:00:00Z",
     ),
   )
-
-  private val startTime: ZonedDateTime = simonaConfig.time.simStartTime
-  private val endTime: ZonedDateTime = simonaConfig.time.simEndTime
 
   private val _printAdmittanceMatrixOnMismatch
       : (DenseMatrix[Complex], DenseMatrix[Complex]) => Unit = {

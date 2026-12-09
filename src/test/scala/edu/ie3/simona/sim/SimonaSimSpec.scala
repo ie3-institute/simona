@@ -437,7 +437,7 @@ object SimonaSimSpec {
       runtimeEventProbe: Option[ActorRef[RuntimeEventListener.Request]] = None,
       resultEventProbe: Option[ActorRef[ResultListener.Message]] = None,
       timeAdvancerProbe: Option[ActorRef[TimeAdvancer.Request]] = None,
-  ) extends SimonaSetup(typesafeConfig, SimonaConfig(typesafeConfig)) {
+  ) extends SimonaSetup(typesafeConfig, simonaConfig) {
 
     override def runtimeEventListener(
         context: ActorContext[?]

@@ -205,16 +205,15 @@ class AddonSetupDataSpec extends ScalaTestWithActorTestKit with UnitSpec {
       val emRef = TestProbe[ServiceMessage]("em_service").ref
 
       val cases = Table(
-        ("extSimSetupData", "expectedConnection", "expectedService"),
+        ("extSimSetupData", "expectedService"),
         (
           AddonSetupData.apply.update(emConnection, emRef),
-          Some(emConnection),
           Some(emRef),
         ),
-        (AddonSetupData.apply, None, None),
+        (AddonSetupData.apply, None),
       )
 
-      forAll(cases) { (extSimSetupData, expectedConnection, expectedService) =>
+      forAll(cases) { (extSimSetupData, expectedService) =>
         extSimSetupData.emDataService shouldBe expectedService
       }
     }

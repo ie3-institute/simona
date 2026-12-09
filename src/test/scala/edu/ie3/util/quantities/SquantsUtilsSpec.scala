@@ -7,10 +7,7 @@
 package edu.ie3.util.quantities
 
 import edu.ie3.util.quantities.electro.FaradsPerKilometer
-import edu.ie3.util.quantities.energy.{
-  KilowattHoursPerCubicMeter,
-  WattsPerMeter,
-}
+import edu.ie3.util.quantities.energy.KilowattHoursPerCubicMeter
 import edu.ie3.util.quantities.radio.WattHoursPerSquareMeter
 import edu.ie3.util.scala.quantities.DefaultQuantities.europeanSystemFrequency
 import edu.ie3.util.scala.quantities.SquantsUtils.*
@@ -18,7 +15,7 @@ import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 import squants.Each
 import squants.electro.{Farads, Kilovolts, Volts}
-import squants.energy.{KilowattHours, Watts}
+import squants.energy.KilowattHours
 import squants.radio.WattsPerSquareMeter
 import squants.space.CubicMeters
 import squants.thermal.JoulesPerKelvin

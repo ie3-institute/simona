@@ -6,9 +6,6 @@
 
 package edu.ie3.simona.model.grid
 
-import edu.ie3.powerflow.math.Complex
-
-import scala.math.abs
 import edu.ie3.datamodel.exceptions.InvalidGridException
 import edu.ie3.datamodel.models.input.connector.{
   ConnectorPort,
@@ -72,9 +69,6 @@ class TransformerModelSpec extends UnitSpec with TableDrivenPropertyChecks {
       endDateTime = "2011-05-01T01:00:00Z",
     ),
   )
-
-  private val startTime: ZonedDateTime = simonaConfig.time.simStartTime
-  private val endTime: ZonedDateTime = simonaConfig.time.simEndTime
 
   "A valid TransformerInput " should {
     "be validated without an exception" in new TransformerTestData {

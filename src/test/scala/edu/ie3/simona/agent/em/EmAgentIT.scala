@@ -251,8 +251,8 @@ class EmAgentIT
           case ParticipantResultEvent(emResult: EmResult) =>
             emResult.getInputModel shouldBe emInput.getUuid
             emResult.getTime shouldBe 0L.toDateTime
-            emResult.getP should equalWithTolerance(-0.000407845.asMegaWatt)
-            emResult.getQ should equalWithTolerance(-0.0017774727.asMegaVar)
+            emResult.getP should equalWithTolerance((-0.000407845).asMegaWatt)
+            emResult.getQ should equalWithTolerance((-0.0017774727).asMegaVar)
         }
         resultServiceProxy.expectNoMessage()
         scheduler.expectMessage(Completion(emAgentActivation, Some(7200)))
@@ -298,7 +298,7 @@ class EmAgentIT
             emResult.getInputModel shouldBe emInput.getUuid
             emResult.getTime shouldBe 7200.toDateTime
             emResult.getP should equalWithTolerance(0.asMegaWatt)
-            emResult.getQ should equalWithTolerance(-0.001229325.asMegaVar)
+            emResult.getQ should equalWithTolerance((-0.001229325).asMegaVar)
         }
         resultServiceProxy.expectNoMessage()
         scheduler.expectMessage(Completion(emAgentActivation, Some(12772)))
@@ -323,8 +323,8 @@ class EmAgentIT
           case ParticipantResultEvent(emResult: EmResult) =>
             emResult.getInputModel shouldBe emInput.getUuid
             emResult.getTime shouldBe 12772.toDateTime
-            emResult.getP should equalWithTolerance(-0.00374014137.asMegaWatt)
-            emResult.getQ should equalWithTolerance(-0.001229325.asMegaVar)
+            emResult.getP should equalWithTolerance((-0.00374014137).asMegaWatt)
+            emResult.getQ should equalWithTolerance((-0.001229325).asMegaVar)
         }
         resultServiceProxy.expectNoMessage()
         scheduler.expectMessage(Completion(emAgentActivation, Some(14400)))
@@ -555,8 +555,12 @@ class EmAgentIT
           case ParticipantResultEvent(emResult: EmResult) =>
             emResult.getInputModel shouldBe emInput.getUuid
             emResult.getTime shouldBe 0.toDateTime
-            emResult.getP should equalWithTolerance(-0.0046154528937.asMegaWatt)
-            emResult.getQ should equalWithTolerance(-0.0015170260043.asMegaVar)
+            emResult.getP should equalWithTolerance(
+              (-0.0046154528937).asMegaWatt
+            )
+            emResult.getQ should equalWithTolerance(
+              (-0.0015170260043).asMegaVar
+            )
         }
         resultServiceProxy.expectNoMessage()
         scheduler.expectMessage(Completion(emAgentActivation, Some(75)))
@@ -582,8 +586,10 @@ class EmAgentIT
           case ParticipantResultEvent(emResult: EmResult) =>
             emResult.getInputModel shouldBe emInput.getUuid
             emResult.getTime shouldBe 75.toDateTime
-            emResult.getP should equalWithTolerance(-0.004615452894.asMegaWatt)
-            emResult.getQ should equalWithTolerance(-0.001517026004.asMegaVar)
+            emResult.getP should equalWithTolerance(
+              (-0.004615452894).asMegaWatt
+            )
+            emResult.getQ should equalWithTolerance((-0.001517026004).asMegaVar)
         }
         resultServiceProxy.expectNoMessage()
         scheduler.expectMessage(Completion(emAgentActivation, Some(3600)))
@@ -609,7 +615,7 @@ class EmAgentIT
             emResult.getInputModel shouldBe emInput.getUuid
             emResult.getTime shouldBe 3600.toDateTime
             emResult.getP should equalWithTolerance(0.0002345471063.asMegaWatt)
-            emResult.getQ should equalWithTolerance(-0.0005321915.asMegaVar)
+            emResult.getQ should equalWithTolerance((-0.0005321915).asMegaVar)
         }
         resultServiceProxy.expectNoMessage()
         scheduler.expectMessage(Completion(emAgentActivation, Some(3675)))
@@ -636,7 +642,9 @@ class EmAgentIT
             emResult.getInputModel shouldBe emInput.getUuid
             emResult.getTime shouldBe 3675.toDateTime
             emResult.getP should equalWithTolerance(0.0002345471063.asMegaWatt)
-            emResult.getQ should equalWithTolerance(-0.00053219150027.asMegaVar)
+            emResult.getQ should equalWithTolerance(
+              (-0.00053219150027).asMegaVar
+            )
         }
         resultServiceProxy.expectNoMessage()
         scheduler.expectMessage(Completion(emAgentActivation, Some(6056)))
@@ -662,8 +670,8 @@ class EmAgentIT
           case ParticipantResultEvent(emResult: EmResult) =>
             emResult.getInputModel shouldBe emInput.getUuid
             emResult.getTime shouldBe 6056.toDateTime
-            emResult.getP should equalWithTolerance(-0.00461545289.asMegaWatt)
-            emResult.getQ should equalWithTolerance(-0.001517026.asMegaVar)
+            emResult.getP should equalWithTolerance((-0.00461545289).asMegaWatt)
+            emResult.getQ should equalWithTolerance((-0.001517026).asMegaVar)
         }
         resultServiceProxy.expectNoMessage()
         scheduler.expectMessage(Completion(emAgentActivation, Some(7200)))
@@ -707,7 +715,9 @@ class EmAgentIT
             emResult.getInputModel shouldBe emInput.getUuid
             emResult.getTime shouldBe 7200.toDateTime
             emResult.getP should equalWithTolerance(0.00110985862915.asMegaWatt)
-            emResult.getQ should equalWithTolerance(-0.0002444905156.asMegaVar)
+            emResult.getQ should equalWithTolerance(
+              (-0.0002444905156).asMegaVar
+            )
         }
 
         scheduler.expectMessage(Completion(emAgentActivation, Some(7278)))
@@ -734,7 +744,7 @@ class EmAgentIT
             emResult.getInputModel shouldBe emInput.getUuid
             emResult.getTime shouldBe 7278.toDateTime
             emResult.getP should equalWithTolerance(0.001109858629.asMegaWatt)
-            emResult.getQ should equalWithTolerance(-0.00024449052.asMegaVar)
+            emResult.getQ should equalWithTolerance((-0.00024449052).asMegaVar)
         }
 
         scheduler.expectMessage(Completion(emAgentActivation, Some(7981)))
@@ -760,8 +770,8 @@ class EmAgentIT
           case ParticipantResultEvent(emResult: EmResult) =>
             emResult.getInputModel shouldBe emInput.getUuid
             emResult.getTime shouldBe 7981.toDateTime
-            emResult.getP should equalWithTolerance(-0.00374014137.asMegaWatt)
-            emResult.getQ should equalWithTolerance(-0.00122932502.asMegaVar)
+            emResult.getP should equalWithTolerance((-0.00374014137).asMegaWatt)
+            emResult.getQ should equalWithTolerance((-0.00122932502).asMegaVar)
         }
         resultServiceProxy.expectNoMessage()
         scheduler.expectMessage(Completion(emAgentActivation, Some(10800)))
@@ -805,7 +815,7 @@ class EmAgentIT
             emResult.getInputModel shouldBe emInput.getUuid
             emResult.getTime shouldBe 10800.toDateTime
             emResult.getP should equalWithTolerance(0.0003246687962.asMegaWatt)
-            emResult.getQ should equalWithTolerance(-0.000502569933.asMegaVar)
+            emResult.getQ should equalWithTolerance((-0.000502569933).asMegaVar)
         }
         resultServiceProxy.expectNoMessage()
         scheduler.expectMessage(Completion(emAgentActivation, Some(10879)))
@@ -832,7 +842,7 @@ class EmAgentIT
             emResult.getInputModel shouldBe emInput.getUuid
             emResult.getTime shouldBe 10879.toDateTime
             emResult.getP should equalWithTolerance(0.0003246687962.asMegaWatt)
-            emResult.getQ should equalWithTolerance(-0.000502569933.asMegaVar)
+            emResult.getQ should equalWithTolerance((-0.000502569933).asMegaVar)
         }
         resultServiceProxy.expectNoMessage()
         scheduler.expectMessage(Completion(emAgentActivation, Some(11000)))
@@ -1164,8 +1174,8 @@ class EmAgentIT
           case ParticipantResultEvent(emResult: EmResult) =>
             emResult.getInputModel shouldBe emInput.getUuid
             emResult.getTime shouldBe 7200.toDateTime
-            emResult.getP should equalWithTolerance(-0.00892578443.asMegaWatt)
-            emResult.getQ should equalWithTolerance(-0.00293376347.asMegaVar)
+            emResult.getP should equalWithTolerance((-0.00892578443).asMegaWatt)
+            emResult.getQ should equalWithTolerance((-0.00293376347).asMegaVar)
         }
         resultServiceProxy.expectNoMessage()
         scheduler.expectMessage(Completion(emAgentActivation, Some(10800)))
@@ -1191,8 +1201,8 @@ class EmAgentIT
           case ParticipantResultEvent(emResult: EmResult) =>
             emResult.getInputModel shouldBe emInput.getUuid
             emResult.getTime shouldBe 10800.toDateTime
-            emResult.getP should equalWithTolerance(-0.0091943874.asMegaWatt)
-            emResult.getQ should equalWithTolerance(-0.003022049.asMegaVar)
+            emResult.getP should equalWithTolerance((-0.0091943874).asMegaWatt)
+            emResult.getQ should equalWithTolerance((-0.003022049).asMegaVar)
         }
         resultServiceProxy.expectNoMessage()
         scheduler.expectMessage(Completion(emAgentActivation, Some(14400)))

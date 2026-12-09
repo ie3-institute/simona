@@ -35,7 +35,8 @@ import org.scalatest.matchers.should
 import org.scalatest.wordspec.AnyWordSpecLike
 import squants.energy.Kilowatts
 
-import java.util.{Optional, OptionalLong, UUID}
+import java.util.{OptionalLong, UUID}
+import scala.annotation.unused
 import scala.jdk.CollectionConverters.*
 
 class ExtPrimaryServiceWorkerSpec
@@ -84,7 +85,7 @@ class ExtPrimaryServiceWorkerSpec
     }
 
     "refuse registration for wrong registration request" in {
-      val schedulerProbe = TestProbe[SchedulerMessage]("schedulerProbe")
+      @unused val schedulerProbe = TestProbe[SchedulerMessage]("schedulerProbe")
 
       val extPrimaryDataConnection = new ExtPrimaryDataConnection(
         Map(validUuid -> classOf[PValue]).asJava
@@ -117,7 +118,7 @@ class ExtPrimaryServiceWorkerSpec
     }
 
     "refuse registration for unknown participant uuid" in {
-      val schedulerProbe = TestProbe[SchedulerMessage]("schedulerProbe")
+      @unused val schedulerProbe = TestProbe[SchedulerMessage]("schedulerProbe")
 
       val extPrimaryDataConnection = new ExtPrimaryDataConnection(
         Map(validUuid -> classOf[PValue]).asJava
