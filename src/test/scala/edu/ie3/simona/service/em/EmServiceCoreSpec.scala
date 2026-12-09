@@ -12,16 +12,8 @@ import edu.ie3.simona.api.data.model.em.{FlexOptionRequest, SetPoint}
 import edu.ie3.simona.api.ontology.em.ProvideEmData
 import edu.ie3.simona.ontology.messages.SchedulerMessage
 import edu.ie3.simona.ontology.messages.ServiceMessage.EmServiceRegistration
-import edu.ie3.simona.ontology.messages.flex.FlexibilityMessage.{
-  FlexActivation,
-  IssueFlexControl,
-  IssueNoControl,
-  ProvideFlexOptions,
-}
-import edu.ie3.simona.ontology.messages.flex.{
-  FlexibilityMessage,
-  PowerLimitFlexOptions,
-}
+import edu.ie3.simona.ontology.messages.flex.FlexibilityMessage.{FlexActivation, IssueFlexControl, IssueNoControl, ProvideFlexOptions}
+import edu.ie3.simona.ontology.messages.flex.{FlexibilityMessage, PowerLimitFlexOptions}
 import edu.ie3.simona.test.common.UnitSpec
 import edu.ie3.simona.config.InputConfig.{Grid, GridDatasource}
 import edu.ie3.simona.config.OutputConfig.Base
@@ -29,20 +21,17 @@ import edu.ie3.simona.config.{InputConfig, OutputConfig, SimonaConfig}
 import edu.ie3.simona.util.{ReceiveDataMap, ReceiveMultiDataMap}
 import edu.ie3.util.quantities.QuantityUtils.asKiloWatt
 import edu.ie3.util.scala.quantities.DefaultQuantities.zeroKW
-import org.apache.pekko.actor.testkit.typed.scaladsl.{
-  ScalaTestWithActorTestKit,
-  TestProbe,
-}
+import org.apache.pekko.actor.testkit.typed.scaladsl.{ScalaTestWithActorTestKit, TestProbe}
 import org.slf4j.{Logger, LoggerFactory}
 import squants.energy.{Kilowatts, Power, Watts}
 
-import java.time.ZonedDateTime
 import java.util.UUID
+import scala.annotation.unused
 import scala.jdk.CollectionConverters.MapHasAsJava
 
 class EmServiceCoreSpec extends ScalaTestWithActorTestKit with UnitSpec {
 
-  private val simonaConfig: SimonaConfig = SimonaConfig(
+  @unused private val simonaConfig: SimonaConfig = SimonaConfig(
     input = InputConfig(
       grid = Grid(
         datasource = GridDatasource(
@@ -58,10 +47,8 @@ class EmServiceCoreSpec extends ScalaTestWithActorTestKit with UnitSpec {
     ),
     powerflow = Some(
       SimonaConfig.Powerflow(
-        maxSweepPowerDeviation = 1e-5,
         newtonraphson = SimonaConfig.Powerflow.Newtonraphson(
           epsilon = List(1e-12),
-          iterations = 50,
         ),
         stopOnFailure = true,
       )

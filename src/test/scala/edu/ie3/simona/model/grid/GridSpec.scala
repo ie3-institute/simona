@@ -29,7 +29,6 @@ import edu.ie3.simona.config.OutputConfig.Base
 import edu.ie3.simona.config.{InputConfig, OutputConfig, SimonaConfig}
 import testutils.TestObjectFactory
 
-import java.time.ZonedDateTime
 import java.util.UUID
 
 class GridSpec extends UnitSpec with LineInputTestData with DefaultTestData {

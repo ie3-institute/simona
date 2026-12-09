@@ -14,11 +14,7 @@ import edu.ie3.simona.agent.grid.congestion.VoltageRange.calculateVoltageDeltaFr
 import edu.ie3.simona.event.ResultEvent.PowerFlowResultEvent
 import edu.ie3.simona.model.grid.GridModel.GridComponents
 import edu.ie3.simona.model.grid.VoltageLimits
-import edu.ie3.simona.test.common.model.grid.{
-  DbfsTestGrid,
-  GridComponentsMokka,
-  SubGridGateMokka,
-}
+import edu.ie3.simona.test.common.model.grid.{DbfsTestGrid, GridComponentsMokka, SubGridGateMokka}
 import edu.ie3.simona.test.common.result.ResultMokka
 import edu.ie3.simona.test.common.UnitSpec
 import edu.ie3.simona.config.InputConfig.{Grid, GridDatasource}
@@ -27,13 +23,10 @@ import edu.ie3.simona.config.{InputConfig, OutputConfig, SimonaConfig}
 import edu.ie3.util.quantities.QuantityUtils.{asAmpere, asPu}
 import edu.ie3.util.scala.quantities.DefaultQuantities.zeroPU
 import edu.ie3.util.scala.quantities.QuantityConversionUtils.toSquants
-import org.apache.pekko.actor.testkit.typed.scaladsl.{
-  ScalaTestWithActorTestKit,
-  TestProbe,
-}
+import org.apache.pekko.actor.testkit.typed.scaladsl.{ScalaTestWithActorTestKit, TestProbe}
 import squants.{Dimensionless, Each, Percent}
 
-import java.time.ZonedDateTime
+import scala.annotation.unused
 
 class VoltageRangeSpec
     extends ScalaTestWithActorTestKit
@@ -43,7 +36,7 @@ class VoltageRangeSpec
     with SubGridGateMokka
     with DbfsTestGrid {
 
-  private val simonaConfig: SimonaConfig = SimonaConfig(
+  @unused private val simonaConfig: SimonaConfig = SimonaConfig(
     input = InputConfig(
       grid = Grid(
         datasource = GridDatasource(
@@ -59,10 +52,8 @@ class VoltageRangeSpec
     ),
     powerflow = Some(
       SimonaConfig.Powerflow(
-        maxSweepPowerDeviation = 1e-5,
         newtonraphson = SimonaConfig.Powerflow.Newtonraphson(
           epsilon = List(1e-12),
-          iterations = 50,
         ),
         stopOnFailure = true,
       )
