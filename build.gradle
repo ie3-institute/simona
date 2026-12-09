@@ -1,5 +1,5 @@
 plugins {
-  id 'java-library' // java support
+  id 'java' // java support
   id 'scala' // scala support
   id 'signing'
   id 'maven-publish' // publish to a maven repo (local or mvn central, has to be defined)
@@ -163,7 +163,6 @@ dependencies {
 
   // needed, because scala won't compile otherwise
   implementation 'org.influxdb:influxdb-java:2.25'
-  api 'tools.jackson.core:jackson-databind:3.3.0'
 
   // optimization
   implementation "com.github.vagmcs:optimus_${scalaVersion}:3.4.5"
