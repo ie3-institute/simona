@@ -14,7 +14,11 @@ import edu.ie3.simona.agent.grid.congestion.VoltageRange.calculateVoltageDeltaFr
 import edu.ie3.simona.event.ResultEvent.PowerFlowResultEvent
 import edu.ie3.simona.model.grid.GridModel.GridComponents
 import edu.ie3.simona.model.grid.VoltageLimits
-import edu.ie3.simona.test.common.model.grid.{DbfsTestGrid, GridComponentsMokka, SubGridGateMokka}
+import edu.ie3.simona.test.common.model.grid.{
+  DbfsTestGrid,
+  GridComponentsMokka,
+  SubGridGateMokka,
+}
 import edu.ie3.simona.test.common.result.ResultMokka
 import edu.ie3.simona.test.common.UnitSpec
 import edu.ie3.simona.config.InputConfig.{Grid, GridDatasource}
@@ -23,7 +27,10 @@ import edu.ie3.simona.config.{InputConfig, OutputConfig, SimonaConfig}
 import edu.ie3.util.quantities.QuantityUtils.{asAmpere, asPu}
 import edu.ie3.util.scala.quantities.DefaultQuantities.zeroPU
 import edu.ie3.util.scala.quantities.QuantityConversionUtils.toSquants
-import org.apache.pekko.actor.testkit.typed.scaladsl.{ScalaTestWithActorTestKit, TestProbe}
+import org.apache.pekko.actor.testkit.typed.scaladsl.{
+  ScalaTestWithActorTestKit,
+  TestProbe,
+}
 import squants.{Dimensionless, Each, Percent}
 
 import scala.annotation.unused
@@ -53,7 +60,7 @@ class VoltageRangeSpec
     powerflow = Some(
       SimonaConfig.Powerflow(
         newtonraphson = SimonaConfig.Powerflow.Newtonraphson(
-          epsilon = List(1e-12),
+          epsilon = List(1e-12)
         ),
         stopOnFailure = true,
       )

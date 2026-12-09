@@ -1057,7 +1057,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getpMax() should equalWithTolerance(0.003.asMegaWatt)
 
           case FlexOptionsResultEvent(otherResult) =>
-            fail(s"Expected PowerLimitFlexOptonsResult, but received: $otherResult")
+            fail(
+              s"Expected PowerLimitFlexOptonsResult, but received: $otherResult"
+            )
         }
 
         participantAgent ! IssuePowerControl(8 * 3600, Kilowatts(3))
@@ -1148,7 +1150,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getpMax() should equalWithTolerance(0.asMegaWatt)
 
           case FlexOptionsResultEvent(otherResult) =>
-            fail(s"Expected PowerLimitFlexOptonsResult, but received: $otherResult")
+            fail(
+              s"Expected PowerLimitFlexOptonsResult, but received: $otherResult"
+            )
         }
 
         participantAgent ! IssueNoControl(20 * 3600)
@@ -1274,7 +1278,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getpMax() should equalWithTolerance(0.003.asMegaWatt)
 
           case FlexOptionsResultEvent(otherResult) =>
-            fail(s"Expected PowerLimitFlexOptonsResult, but received: $otherResult")
+            fail(
+              s"Expected PowerLimitFlexOptonsResult, but received: $otherResult"
+            )
         }
 
         participantAgent ! IssuePowerControl(8 * 3600, Kilowatts(3))
@@ -1366,7 +1372,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getpMax() should equalWithTolerance(0.003.asMegaWatt)
 
           case FlexOptionsResultEvent(otherResult) =>
-            fail(s"Expected PowerLimitFlexOptonsResult, but received: $otherResult")
+            fail(
+              s"Expected PowerLimitFlexOptonsResult, but received: $otherResult"
+            )
         }
 
         participantAgent ! IssueNoControl(12 * 3600)
@@ -1434,7 +1442,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getpMax() should equalWithTolerance(0.asMegaWatt)
 
           case FlexOptionsResultEvent(otherResult) =>
-            fail(s"Expected PowerLimitFlexOptonsResult, but received: $otherResult")
+            fail(
+              s"Expected PowerLimitFlexOptonsResult, but received: $otherResult"
+            )
         }
 
         participantAgent ! IssueNoControl(20 * 3600)
@@ -1580,7 +1590,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getpMax() should equalWithTolerance(0.asMegaWatt)
 
           case FlexOptionsResultEvent(otherResult) =>
-            fail(s"Expected PowerLimitFlexOptonsResult, but received: $otherResult")
+            fail(
+              s"Expected PowerLimitFlexOptonsResult, but received: $otherResult"
+            )
         }
 
         participantAgent ! IssueNoControl(0)
@@ -1670,7 +1682,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getpMax() should equalWithTolerance(0.004.asMegaWatt)
 
           case FlexOptionsResultEvent(otherResult) =>
-            fail(s"Expected PowerLimitFlexOptonsResult, but received: $otherResult")
+            fail(
+              s"Expected PowerLimitFlexOptonsResult, but received: $otherResult"
+            )
         }
 
         participantAgent ! IssuePowerControl(8 * 3600, Kilowatts(3))
@@ -1772,7 +1786,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getpMax() should equalWithTolerance(0.005.asMegaWatt)
 
           case FlexOptionsResultEvent(otherResult) =>
-            fail(s"Expected PowerLimitFlexOptonsResult, but received: $otherResult")
+            fail(
+              s"Expected PowerLimitFlexOptonsResult, but received: $otherResult"
+            )
         }
 
         participantAgent ! IssueNoControl(12 * 3600)
@@ -1854,7 +1870,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getpMax() should equalWithTolerance(0.008.asMegaWatt)
 
           case FlexOptionsResultEvent(otherResult) =>
-            fail(s"Expected PowerLimitFlexOptonsResult, but received: $otherResult")
+            fail(
+              s"Expected PowerLimitFlexOptonsResult, but received: $otherResult"
+            )
         }
 
         participantAgent ! IssueNoControl(18 * 3600)
@@ -1925,7 +1943,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getpMax() should equalWithTolerance(0.asMegaWatt)
 
           case FlexOptionsResultEvent(otherResult) =>
-            fail(s"Expected PowerLimitFlexOptonsResult, but received: $otherResult")
+            fail(
+              s"Expected PowerLimitFlexOptonsResult, but received: $otherResult"
+            )
         }
 
         participantAgent ! IssueNoControl(20 * 3600)
@@ -2067,7 +2087,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getpMax() should equalWithTolerance(0.asMegaWatt)
 
           case FlexOptionsResultEvent(otherResult) =>
-            fail(s"Expected PowerLimitFlexOptonsResult, but received: $otherResult")
+            fail(
+              s"Expected PowerLimitFlexOptonsResult, but received: $otherResult"
+            )
         }
 
         participantAgent ! IssueNoControl(0)
@@ -2148,7 +2170,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getpMax() should equalWithTolerance(0.003.asMegaWatt)
 
           case FlexOptionsResultEvent(otherResult) =>
-            fail(s"Expected PowerLimitFlexOptonsResult, but received: $otherResult")
+            fail(
+              s"Expected PowerLimitFlexOptonsResult, but received: $otherResult"
+            )
         }
 
         participantAgent ! IssuePowerControl(8 * 3600, Kilowatts(3))
@@ -2247,7 +2271,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getpMax() should equalWithTolerance(0.006.asMegaWatt)
 
           case FlexOptionsResultEvent(otherResult) =>
-            fail(s"Expected PowerLimitFlexOptonsResult, but received: $otherResult")
+            fail(
+              s"Expected PowerLimitFlexOptonsResult, but received: $otherResult"
+            )
         }
 
         participantAgent ! IssueNoControl(12 * 3600)
@@ -2326,7 +2352,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getpMax() should equalWithTolerance(0.003.asMegaWatt)
 
           case FlexOptionsResultEvent(otherResult) =>
-            fail(s"Expected PowerLimitFlexOptonsResult, but received: $otherResult")
+            fail(
+              s"Expected PowerLimitFlexOptonsResult, but received: $otherResult"
+            )
         }
 
         participantAgent ! IssueNoControl(18 * 3600)
@@ -2393,7 +2421,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getpMax() should equalWithTolerance(0.asMegaWatt)
 
           case FlexOptionsResultEvent(otherResult) =>
-            fail(s"Expected PowerLimitFlexOptonsResult, but received: $otherResult")
+            fail(
+              s"Expected PowerLimitFlexOptonsResult, but received: $otherResult"
+            )
         }
 
         participantAgent ! IssueNoControl(20 * 3600)
