@@ -1579,8 +1579,8 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getpMin() should equalWithTolerance(0.asMegaWatt)
             result.getpMax() should equalWithTolerance(0.asMegaWatt)
 
-          case ProvideFlexOptions(_, otherOptions) =>
-            fail(s"Expected PowerLimitFlexOptions, but received: $otherOptions")
+          case FlexOptionsResultEvent(otherResult) =>
+            fail(s"Expected PowerLimitFlexOptonsResult, but received: $otherResult")
         }
 
         participantAgent ! IssueNoControl(0)
@@ -1656,6 +1656,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             ref should approximate(Kilowatts(2))
             min should approximate(Kilowatts(0))
             max should approximate(Kilowatts(4))
+
+          case ProvideFlexOptions(_, otherOptions) =>
+            fail(s"Expected PowerLimitFlexOptions, but received: $otherOptions")
         }
 
         resultProxy.expectMessageType[FlexOptionsResultEvent] match {
@@ -1755,6 +1758,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             ref should approximate(Kilowatts(3))
             min should approximate(Kilowatts(1))
             max should approximate(Kilowatts(5))
+
+          case ProvideFlexOptions(_, otherOptions) =>
+            fail(s"Expected PowerLimitFlexOptions, but received: $otherOptions")
         }
 
         resultProxy.expectMessageType[FlexOptionsResultEvent] match {
@@ -1905,6 +1911,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             ref should approximate(Kilowatts(0))
             min should approximate(Kilowatts(0))
             max should approximate(Kilowatts(0))
+
+          case ProvideFlexOptions(_, otherOptions) =>
+            fail(s"Expected PowerLimitFlexOptions, but received: $otherOptions")
         }
 
         resultProxy.expectMessageType[FlexOptionsResultEvent] match {
@@ -1914,6 +1923,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getpRef() should equalWithTolerance(0.asMegaWatt)
             result.getpMin() should equalWithTolerance(0.asMegaWatt)
             result.getpMax() should equalWithTolerance(0.asMegaWatt)
+
+          case FlexOptionsResultEvent(otherResult) =>
+            fail(s"Expected PowerLimitFlexOptonsResult, but received: $otherResult")
         }
 
         participantAgent ! IssueNoControl(20 * 3600)
@@ -1929,6 +1941,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getTime shouldBe (20 * 3600).toDateTime
             result.getP should equalWithTolerance(0.0.asMegaWatt)
             result.getQ should equalWithTolerance(0.0.asMegaVar)
+
+          case ParticipantResultEvent(otherResult) =>
+            fail(s"Expected MockResult, but received: $otherResult")
         }
 
         em.expectMessageType[FlexResult] match {
@@ -2038,6 +2053,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             ref should approximate(Kilowatts(0))
             min should approximate(Kilowatts(0))
             max should approximate(Kilowatts(0))
+
+          case ProvideFlexOptions(_, otherOptions) =>
+            fail(s"Expected PowerLimitFlexOptions, but received: $otherOptions")
         }
 
         resultProxy.expectMessageType[FlexOptionsResultEvent] match {
@@ -2047,6 +2065,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getpRef() should equalWithTolerance(0.asMegaWatt)
             result.getpMin() should equalWithTolerance(0.asMegaWatt)
             result.getpMax() should equalWithTolerance(0.asMegaWatt)
+
+          case FlexOptionsResultEvent(otherResult) =>
+            fail(s"Expected PowerLimitFlexOptonsResult, but received: $otherResult")
         }
 
         participantAgent ! IssueNoControl(0)
@@ -2061,6 +2082,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getTime shouldBe simulationStartDate
             result.getP should equalWithTolerance(0.0.asMegaWatt)
             result.getQ should equalWithTolerance(0.0.asMegaVar)
+
+          case ParticipantResultEvent(otherResult) =>
+            fail(s"Expected MockResult, but received: $otherResult")
         }
 
         em.expectMessageType[FlexResult] match {
@@ -2110,6 +2134,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             ref should approximate(Kilowatts(3))
             min should approximate(Kilowatts(3))
             max should approximate(Kilowatts(3))
+
+          case ProvideFlexOptions(_, otherOptions) =>
+            fail(s"Expected PowerLimitFlexOptions, but received: $otherOptions")
         }
 
         resultProxy.expectMessageType[FlexOptionsResultEvent] match {
@@ -2119,6 +2146,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getpRef() should equalWithTolerance(0.003.asMegaWatt)
             result.getpMin() should equalWithTolerance(0.003.asMegaWatt)
             result.getpMax() should equalWithTolerance(0.003.asMegaWatt)
+
+          case FlexOptionsResultEvent(otherResult) =>
+            fail(s"Expected PowerLimitFlexOptonsResult, but received: $otherResult")
         }
 
         participantAgent ! IssuePowerControl(8 * 3600, Kilowatts(3))
@@ -2134,6 +2164,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getTime shouldBe (8 * 3600).toDateTime
             result.getP should equalWithTolerance(0.003.asMegaWatt)
             result.getQ should equalWithTolerance(0.00145296631.asMegaVar)
+
+          case ParticipantResultEvent(otherResult) =>
+            fail(s"Expected MockResult, but received: $otherResult")
         }
 
         em.expectMessageType[FlexResult] match {
@@ -2200,6 +2233,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             ref should approximate(Kilowatts(6))
             min should approximate(Kilowatts(6))
             max should approximate(Kilowatts(6))
+
+          case ProvideFlexOptions(_, otherOptions) =>
+            fail(s"Expected PowerLimitFlexOptions, but received: $otherOptions")
         }
 
         resultProxy.expectMessageType[FlexOptionsResultEvent] match {
@@ -2209,6 +2245,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getpRef() should equalWithTolerance(0.006.asMegaWatt)
             result.getpMin() should equalWithTolerance(0.006.asMegaWatt)
             result.getpMax() should equalWithTolerance(0.006.asMegaWatt)
+
+          case FlexOptionsResultEvent(otherResult) =>
+            fail(s"Expected PowerLimitFlexOptonsResult, but received: $otherResult")
         }
 
         participantAgent ! IssueNoControl(12 * 3600)
@@ -2224,6 +2263,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getTime shouldBe (12 * 3600).toDateTime
             result.getP should equalWithTolerance(0.006.asMegaWatt)
             result.getQ should equalWithTolerance(0.002905932629.asMegaVar)
+
+          case ParticipantResultEvent(otherResult) =>
+            fail(s"Expected MockResult, but received: $otherResult")
         }
 
         em.expectMessageType[FlexResult] match {
@@ -2270,6 +2312,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             ref should approximate(Kilowatts(3))
             min should approximate(Kilowatts(3))
             max should approximate(Kilowatts(3))
+
+          case ProvideFlexOptions(_, otherOptions) =>
+            fail(s"Expected PowerLimitFlexOptions, but received: $otherOptions")
         }
 
         resultProxy.expectMessageType[FlexOptionsResultEvent] match {
@@ -2279,6 +2324,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getpRef() should equalWithTolerance(0.003.asMegaWatt)
             result.getpMin() should equalWithTolerance(0.003.asMegaWatt)
             result.getpMax() should equalWithTolerance(0.003.asMegaWatt)
+
+          case FlexOptionsResultEvent(otherResult) =>
+            fail(s"Expected PowerLimitFlexOptonsResult, but received: $otherResult")
         }
 
         participantAgent ! IssueNoControl(18 * 3600)
@@ -2294,6 +2342,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getTime shouldBe (18 * 3600).toDateTime
             result.getP should equalWithTolerance(0.003.asMegaWatt)
             result.getQ should equalWithTolerance(0.00145296631.asMegaVar)
+
+          case ParticipantResultEvent(otherResult) =>
+            fail(s"Expected MockResult, but received: $otherResult")
         }
 
         em.expectMessageType[FlexResult] match {
@@ -2328,6 +2379,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             ref should approximate(Kilowatts(0))
             min should approximate(Kilowatts(0))
             max should approximate(Kilowatts(0))
+
+          case ProvideFlexOptions(_, otherOptions) =>
+            fail(s"Expected PowerLimitFlexOptions, but received: $otherOptions")
         }
 
         resultProxy.expectMessageType[FlexOptionsResultEvent] match {
@@ -2337,6 +2391,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getpRef() should equalWithTolerance(0.asMegaWatt)
             result.getpMin() should equalWithTolerance(0.asMegaWatt)
             result.getpMax() should equalWithTolerance(0.asMegaWatt)
+
+          case FlexOptionsResultEvent(otherResult) =>
+            fail(s"Expected PowerLimitFlexOptonsResult, but received: $otherResult")
         }
 
         participantAgent ! IssueNoControl(20 * 3600)
@@ -2352,6 +2409,9 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
             result.getTime shouldBe (20 * 3600).toDateTime
             result.getP should equalWithTolerance(0.0.asMegaWatt)
             result.getQ should equalWithTolerance(0.0.asMegaVar)
+
+          case ParticipantResultEvent(otherResult) =>
+            fail(s"Expected MockResult, but received: $otherResult")
         }
 
         em.expectMessageType[FlexResult] match {
