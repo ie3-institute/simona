@@ -390,7 +390,7 @@ object ExtEvDataService extends SimonaService with ExtDataSupport {
           )
         }
 
-      case _: EmFlexMessage =>
+      case emFlexMessage: EmFlexMessage =>
         throw ServiceException(
           s"Unexpected message received by ExtEvDataService: $emFlexMessage"
         )
