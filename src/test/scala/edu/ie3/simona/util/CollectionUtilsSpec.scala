@@ -48,7 +48,7 @@ class CollectionUtilsSpec extends UnitSpec {
       val input = Map("key" -> List("a", "b"))
 
       val result = input.asJava
-      
+
       result.isInstanceOf[java.util.Map[?, ?]] shouldBe true
       result.get("key").isInstanceOf[java.util.List[?]] shouldBe true
       result.get("key").asScala.toList shouldBe List("a", "b")

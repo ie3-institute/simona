@@ -45,22 +45,22 @@ final case class AddonSetupData(
 ) {
 
   private[setup] def update(
-      ref: ActorRef[ExtEmDataService.Message],
+      ref: ActorRef[ExtEmDataService.Message]
   ): AddonSetupData =
     copy(emDataService = Some(ref))
 
   private[setup] def update(
-      ref: ActorRef[ExtEvDataService.Message],
+      ref: ActorRef[ExtEvDataService.Message]
   ): AddonSetupData =
     copy(evDataService = Some(ref))
 
   private[setup] def update(
-      ref: ActorRef[ResultListener.Message],
+      ref: ActorRef[ResultListener.Message]
   ): AddonSetupData =
     copy(resultListeners = resultListeners :+ ref)
 
   private[setup] def update(
-      ref: ActorRef[ExtResultProvider.Message],
+      ref: ActorRef[ExtResultProvider.Message]
   ): AddonSetupData =
     copy(resultProviders = resultProviders :+ ref)
 
