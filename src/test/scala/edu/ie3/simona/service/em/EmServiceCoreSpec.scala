@@ -456,8 +456,6 @@ class EmServiceCoreSpec extends ScalaTestWithActorTestKit with UnitSpec {
         state.isActivated shouldBe false
         state.isWaitingForInternal shouldBe false
         state.isWaitingForExtern shouldBe false
-        state.isWaitingForSetPoint shouldBe false
-        state.isWaitingForRelease shouldBe false
         state.sentDisaggregated shouldBe false
 
         state.setReceivedRequest(true)
@@ -465,7 +463,6 @@ class EmServiceCoreSpec extends ScalaTestWithActorTestKit with UnitSpec {
         state.isWaitingForActivation shouldBe false
         state.isActivated shouldBe true
         state.isWaitingForInternal shouldBe true
-        state.isWaitingForSetPoint shouldBe true
         state.sentDisaggregated shouldBe true
 
         state.setWaitingForInternal(false)
@@ -473,16 +470,11 @@ class EmServiceCoreSpec extends ScalaTestWithActorTestKit with UnitSpec {
         state.isWaitingForExtern shouldBe true
 
         state.setReceivedSetPoint()
-        state.isWaitingForSetPoint shouldBe false
         state.isWaitingForInternal shouldBe true
         state.isWaitingForExtern shouldBe false
 
-        state.setWaitingForRelease()
-        state.isWaitingForRelease shouldBe true
-
         state.setReceivedRelease()
         state.isActivated shouldBe true
-        state.isWaitingForRelease shouldBe false
         state.isWaitingForInternal shouldBe false
 
         state.clear()
@@ -491,8 +483,6 @@ class EmServiceCoreSpec extends ScalaTestWithActorTestKit with UnitSpec {
         state.isActivated shouldBe false
         state.isWaitingForInternal shouldBe false
         state.isWaitingForExtern shouldBe false
-        state.isWaitingForSetPoint shouldBe false
-        state.isWaitingForRelease shouldBe false
         state.sentDisaggregated shouldBe false
       }
 
@@ -520,11 +510,11 @@ class EmServiceCoreSpec extends ScalaTestWithActorTestKit with UnitSpec {
         state.addSendRequest(third)
         state.addSendRequest(fourth)
 
-        state.handleReceivedFlexOptions(Seq(third))
+        state.handleReceivedFlexOption(third)
         state.getAwaited shouldBe Set(fourth)
         state.isWaitingForInternal shouldBe false
 
-        state.handleReceivedFlexOptions(Seq(fourth))
+        state.handleReceivedFlexOption(fourth)
         state.getAwaited shouldBe Set.empty
         state.isWaitingForInternal shouldBe true
       }
