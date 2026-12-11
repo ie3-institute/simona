@@ -364,9 +364,8 @@ object GridAgentData {
             provideGridPowerMessage.nodalResidualPower,
           )
         case exchangePower: ExchangePower =>
-          receivedValueStore.addGridPower(
-            exchangePower.sender,
-            Seq(exchangePower),
+          throw new IllegalStateException(
+            s"Received an unexpected ExchangePower message from ${exchangePower.sender}."
           )
 
         case failedPowerFlow: FailedPowerFlow =>

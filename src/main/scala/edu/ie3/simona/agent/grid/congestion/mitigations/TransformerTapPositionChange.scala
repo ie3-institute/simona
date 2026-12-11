@@ -18,11 +18,7 @@ import edu.ie3.simona.agent.grid.data.GridAgentData.{
   GridAgentConstantData,
 }
 import edu.ie3.simona.model.control.TappingGroupModel
-import edu.ie3.simona.model.grid.Transformer3wPowerFlowCase.{
-  PowerFlowCaseA,
-  PowerFlowCaseB,
-  PowerFlowCaseC,
-}
+import edu.ie3.simona.model.grid.Transformer3wPowerFlowCase.PowerFlowCaseA
 import edu.ie3.simona.model.grid.TransformerTapping
 import edu.ie3.util.scala.quantities.DefaultQuantities.zeroPU
 import org.apache.pekko.actor.typed.scaladsl.{
