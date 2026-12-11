@@ -391,8 +391,8 @@ object ExtEvDataService extends SimonaService with ExtDataSupport {
         }
 
       case _: EmFlexMessage =>
-        throw new CriticalFailureException(
-          "Received an unexpected EM flex message in ExtEvDataService."
+        throw ServiceException(
+          s"Unexpected message received by ExtEvDataService: $emFlexMessage"
         )
     }
   }

@@ -155,7 +155,7 @@ abstract class SimonaService {
     */
   protected def idleExternal(using
       @unused stateData: S,
-      @unused _scheduler: ActorRef[SchedulerMessage],
+      @unused scheduler: ActorRef[SchedulerMessage],
   ): PartialFunction[(ActorContext[Message], Message), Behavior[
     Message
   ]] = PartialFunction.empty

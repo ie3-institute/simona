@@ -93,7 +93,7 @@ class FlexConversionSpec extends UnitSpec {
         model,
       )
 
-      externalOptions shouldBe a[ExtPowerLimitFlexOptions]
+      externalOptions.isInstanceOf[ExtPowerLimitFlexOptions] shouldBe true
       FlexConversion.convertOptions(externalOptions) shouldBe internalOptions
     }
 

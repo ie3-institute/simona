@@ -330,7 +330,7 @@ class StorageModelSpec
         storageModel.uuid,
         data.p.toMegawatts.asMegaWatt,
         data.q.toMegavars.asMegaVar,
-        (-1).asPu,
+        0.asPu,
       )
     }
   }

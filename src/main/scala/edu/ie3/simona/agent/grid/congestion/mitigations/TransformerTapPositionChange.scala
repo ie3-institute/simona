@@ -112,6 +112,7 @@ trait TransformerTapPositionChange {
         nodesInSuperiorGrid.contains(t.hvNodeUuid)
       )
       val transformers3w = gridComponents.transformers3w.filter(t =>
+      t.PowerFlowCase != PowerFlowCaseA &&
         nodesInSuperiorGrid.contains(t.hvNodeUuid)
       )
 
