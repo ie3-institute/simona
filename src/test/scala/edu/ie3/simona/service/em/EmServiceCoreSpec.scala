@@ -257,6 +257,86 @@ class EmServiceCoreSpec extends ScalaTestWithActorTestKit with UnitSpec {
       emAgent.expectMessage(msg)
     }
 
-  }
+    "An EmAgentState" should {
+      "report and reset its state correctly" in {
+        val state = EmServiceCore.EmAgentState()
 
+        state.isWaitingForActivation shouldBe true
+        state.isActivated shouldBe false
+        state.isWaitingForInternal shouldBe false
+        state.isWaitingForExtern shouldBe false
+        state.isWaitingForSetPoint shouldBe false
+        state.isWaitingForRelease shouldBe false
+        state.sentDisaggregated shouldBe false
+
+        state.setReceivedRequest(true)
+
+        state.isWaitingForActivation shouldBe false
+        state.isActivated shouldBe true
+        state.isWaitingForInternal shouldBe true
+        state.isWaitingForSetPoint shouldBe true
+        state.sentDisaggregated shouldBe true
+
+        state.setWaitingForInternal(false)
+        state.isWaitingForInternal shouldBe false
+        state.isWaitingForExtern shouldBe true
+
+        state.setReceivedSetPoint()
+        state.isWaitingForSetPoint shouldBe false
+        state.isWaitingForInternal shouldBe true
+        state.isWaitingForExtern shouldBe false
+
+        state.setWaitingForRelease()
+        state.isWaitingForRelease shouldBe true
+
+        state.setReceivedRelease()
+        state.isActivated shouldBe true
+        state.isWaitingForRelease shouldBe false
+        state.isWaitingForInternal shouldBe false
+
+        state.clear()
+
+        state.isWaitingForActivation shouldBe true
+        state.isActivated shouldBe false
+        state.isWaitingForInternal shouldBe false
+        state.isWaitingForExtern shouldBe false
+        state.isWaitingForSetPoint shouldBe false
+        state.isWaitingForRelease shouldBe false
+        state.sentDisaggregated shouldBe false
+      }
+
+      "track awaited flex options" in {
+        val state = EmServiceCore.EmAgentState()
+        val first = UUID.randomUUID()
+        val second = UUID.randomUUID()
+        val third = UUID.randomUUID()
+        val fourth = UUID.randomUUID()
+
+        state.addSendRequest(first)
+        state.addSendRequest(second)
+
+        state.getAwaited shouldBe Set(first, second)
+        state.isWaitingForExtern shouldBe true
+
+        state.handleReceivedFlexOption(first)
+        state.getAwaited shouldBe Set(second)
+        state.isWaitingForInternal shouldBe false
+
+        state.handleReceivedFlexOption(second)
+        state.getAwaited shouldBe Set.empty
+        state.isWaitingForInternal shouldBe true
+
+        state.addSendRequest(third)
+        state.addSendRequest(fourth)
+
+        state.handleReceivedFlexOptions(Seq(third))
+        state.getAwaited shouldBe Set(fourth)
+        state.isWaitingForInternal shouldBe false
+
+        state.handleReceivedFlexOptions(Seq(fourth))
+        state.getAwaited shouldBe Set.empty
+        state.isWaitingForInternal shouldBe true
+      }
+    }
+  }
 }

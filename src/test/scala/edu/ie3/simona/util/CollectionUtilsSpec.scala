@@ -11,6 +11,8 @@ import edu.ie3.simona.util.CollectionUtils.*
 import squants.Each
 import squants.Dimensionless
 
+import scala.jdk.CollectionConverters.ListHasAsScala
+
 class CollectionUtilsSpec extends UnitSpec {
 
   "The collection utils are capable" should {
@@ -22,6 +24,34 @@ class CollectionUtilsSpec extends UnitSpec {
     "of detecting lists with unique entries" in {
       val input = List("a", "b", "c", "d", "e")
       isUniqueList(input) shouldBe true
+    }
+
+    "of detecting duplicates with listHasDuplicates" in {
+      listHasDuplicates(List("a", "b", "c", "b")) shouldBe true
+      listHasDuplicates(List("a", "b", "c")) shouldBe false
+      listHasDuplicates(List.empty[String]) shouldBe false
+    }
+
+    "of creating an empty option map for the given keys" in {
+      val input = Map(
+        "first" -> List("a", "b"),
+        "second" -> List("c"),
+      )
+
+      emptyOptionMap[String, String, Int](input) shouldBe Map(
+        "first" -> Map("a" -> None, "b" -> None),
+        "second" -> Map("c" -> None),
+      )
+    }
+
+    "of converting nested collections to Java collections" in {
+      val input = Map("key" -> List("a", "b"))
+
+      val result = input.asJava
+
+      result.isInstanceOf[java.util.Map[?, ?]] shouldBe true
+      result.get("key").isInstanceOf[java.util.List[?]] shouldBe true
+      result.get("key").asScala.toList shouldBe List("a", "b")
     }
 
     "of computing the closest key-value pairs, given a map and a key" in {
@@ -54,5 +84,4 @@ class CollectionUtilsSpec extends UnitSpec {
       returnedSequence3 shouldBe Seq((Each(3d), Each(8d)))
     }
   }
-
 }
