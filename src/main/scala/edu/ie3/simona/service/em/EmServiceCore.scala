@@ -344,13 +344,15 @@ case class EmServiceCore(
         log.debug(s"$receiver <- $flexRequest")
 
         receiver match {
-          case ref: ActorRef[FlexRequest] =>
+          case ref: ActorRef[FlexRequest] @unchecked =>
+            val flexRequestRef =
+              ref.asInstanceOf[ActorRef[FlexRequest]]
             if tick == INIT_SIM_TICK then {
-              ref ! flexRequest
+              flexRequestRef ! flexRequest
 
               (this, None)
             } else {
-              handleFlexRequest(flexRequest, ref)
+              handleFlexRequest(flexRequest, flexRequestRef)
             }
 
           case _ =>
@@ -374,6 +376,10 @@ case class EmServiceCore(
               handleFlexResponse(tick, flexResponse, Right(ref))
             }
         }
+      case other =>
+        throw new CriticalFailureException(
+          s"Unexpected service response in EMServiceCore: $other"
+        )
     }
 
   /** Method to handle the set points provided by the external simulation.
@@ -878,7 +884,7 @@ case class EmServiceCore(
           emDataStore.addData(modelUuid, result)
         } else emDataStore
 
-      case _ => emDataStore
+      case null => emDataStore
     }
 
     if updated.isComplete then {
@@ -1121,7 +1127,7 @@ object EmServiceCore {
     def clear(): Unit = {
       receivedActivation = false
       disaggregated = false
-      awaitedFlexOptions.clear
+      awaitedFlexOptions.clear()
       awaitedSetPoint = false
       waitingForInternal = false
     }

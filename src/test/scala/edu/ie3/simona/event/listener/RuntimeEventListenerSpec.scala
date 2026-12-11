@@ -19,6 +19,8 @@ class RuntimeEventListenerSpec
     with UnitSpec
     with RuntimeTestData {
 
+  private case object UnsupportedRequest extends RuntimeEventListener.Request
+
   "A runtime event listener" must {
     "add a valid runtime event to the blocking queue for further processing" in {
       val eventQueue = new LinkedBlockingQueue[RuntimeEvent]()
@@ -55,5 +57,44 @@ class RuntimeEventListenerSpec
       }
     }
 
+    "skip runtime events that are not in the configured event list" in {
+      val eventQueue = new LinkedBlockingQueue[RuntimeEvent]()
+
+      val listenerRef = spawn(
+        RuntimeEventListener(
+          RuntimeConfig.Listener(
+            Some(List(Initializing.id)),
+            None,
+          ),
+          Some(eventQueue),
+          startDateTimeString,
+        )
+      )
+
+      listenerRef ! Error(errMsg)
+      listenerRef ! Initializing
+
+      eventQueue.poll(10, TimeUnit.SECONDS) shouldBe Initializing
+    }
+
+    "handle an unsupported message and continue processing events" in {
+      val eventQueue = new LinkedBlockingQueue[RuntimeEvent]()
+
+      val listenerRef = spawn(
+        RuntimeEventListener(
+          RuntimeConfig.Listener(
+            None,
+            None,
+          ),
+          Some(eventQueue),
+          startDateTimeString,
+        )
+      )
+
+      listenerRef ! UnsupportedRequest
+      listenerRef ! Initializing
+
+      eventQueue.poll(10, TimeUnit.SECONDS) shouldBe Initializing
+    }
   }
 }

@@ -107,7 +107,7 @@ object AddonSetup {
         // add the external listener to the proxy
         resultProxy ! AddListener(extResultEventListener)
 
-        data.update(extListener, extResultEventListener)
+        data.updateResultListener(extResultEventListener)
     }
   }
 
@@ -180,7 +180,10 @@ object AddonSetup {
         extSimAdapter,
       )
 
-      extSimSetupData.update(extPrimaryDataConnection, serviceRef)
+      extSimSetupData.updatePrimaryDataService(
+        extPrimaryDataConnection,
+        serviceRef,
+      )
 
     case extEmDataConnection: ExtEmDataConnection =>
       if extSimSetupData.emDataService.nonEmpty then {
@@ -209,7 +212,7 @@ object AddonSetup {
           extSimAdapter,
         )
 
-        extSimSetupData.update(extEmDataConnection, serviceRef)
+        extSimSetupData.updateEmDataService(serviceRef)
       }
 
     case extEvDataConnection: ExtEvDataConnection =>
@@ -233,7 +236,7 @@ object AddonSetup {
         extSimAdapter,
       )
 
-      extSimSetupData.update(extEvDataConnection, serviceRef)
+      extSimSetupData.updateEvDataService(serviceRef)
 
     case extResultDataConnection: ExtResultDataConnection =>
       val extResultProvider = context.spawn(
@@ -250,7 +253,7 @@ object AddonSetup {
         extSimAdapter,
       )
 
-      extSimSetupData.update(extResultDataConnection, extResultProvider)
+      extSimSetupData.updateResultProvider(extResultProvider)
 
     case extResultListener: ExtResultListener =>
       val extResultEventListener = context.spawn(
@@ -261,7 +264,7 @@ object AddonSetup {
       // add the external listener to the proxy
       resultProxy ! AddListener(extResultEventListener)
 
-      extSimSetupData.update(extResultListener, extResultEventListener)
+      extSimSetupData.updateResultListener(extResultEventListener)
 
     case otherConnection =>
       throw new InitializationException(

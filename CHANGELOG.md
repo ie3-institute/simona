@@ -169,6 +169,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed `get_version` script [#1935](https://github.com/ie3-institute/simona/issues/1935)
 - Fixed EnergyBoundariesFlexOptions for fixed load [#1865](https://github.com/ie3-institute/simona/issues/1865)
 - Honor the configured output csv separator in `ResultEntityCsvSink` instead of always writing commas [#550](https://github.com/ie3-institute/simona/issues/550)
+- Fixed warnings and removed unused imports [#1882](https://github.com/ie3-institute/simona/issues/1882)
 
 ### Removed
 - Removed unused classes and methods related to pekko classic actors [#1389](https://github.com/ie3-institute/simona/issues/1389)
