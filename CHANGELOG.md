@@ -55,6 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Implemented optional noise for forecast input data [#1771](https://github.com/ie3-institute/simona/issues/1771)
 - Include calculation methods for losses of cables [#1980](https://github.com/ie3-institute/simona/issues/1980)
 - Include `LineSegmentThermalModel` for thermal rating calculations [#1956](https://github.com/ie3-institute/simona/issues/1956)
+- Added Markov-based load model [#1949](https://github.com/ie3-institute/simona/issues/1949)
 
 ### Changed
 - Upgraded `scala2` to `scala3` [#53](https://github.com/ie3-institute/simona/issues/53)
