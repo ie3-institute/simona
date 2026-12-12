@@ -30,29 +30,30 @@ import scala.concurrent.duration.DurationInt
 
 class SimonaConfigSpec extends UnitSpec {
 
+  // minimal necessary config
+  val minimalConfig = ConfigFactory.parseString(
+    """
+      |simona.simulationName = "ConfigTestDataSimulation"
+      |
+      |simona.time.startDateTime = "2011-05-01T00:00:00Z"
+      |simona.time.endDateTime = "2011-05-01T01:00:00Z"
+      |
+      |simona.input.grid.datasource.id = "csv"
+      |simona.input.grid.datasource.csvParams = {
+      |  directoryPath: "input/samples/vn_simona/fullGrid"
+      |  isHierarchic: false
+      |  csvSep: ","
+      |}
+      |
+      |simona.output.base.dir = "testOutput/"
+      |simona.output.sink.csv.csvSep = ","
+      |simona.powerflow.newtonraphson.epsilon = [1E-12]
+      |""".stripMargin
+  )
+
   "The SimonaConfig" should {
 
     "fill in all the default values correctly" in {
-      // minimal necessary config
-      val minimalConfig = ConfigFactory.parseString(
-        """
-          |simona.simulationName = "ConfigTestDataSimulation"
-          |
-          |simona.time.startDateTime = "2011-05-01T00:00:00Z"
-          |simona.time.endDateTime = "2011-05-01T01:00:00Z"
-          |
-          |simona.input.grid.datasource.id = "csv"
-          |simona.input.grid.datasource.csvParams = {
-          |  directoryPath: "input/samples/vn_simona/fullGrid"
-          |  isHierarchic: false
-          |  csvSep: ","
-          |}
-          |
-          |simona.output.base.dir = "testOutput/"
-          |simona.output.sink.csv.csvSep = ","
-          |simona.powerflow.newtonraphson.epsilon = [1E-12]
-          |""".stripMargin
-      )
 
       val simonaConfig = SimonaConfig(minimalConfig)
 
@@ -256,6 +257,17 @@ class SimonaConfigSpec extends UnitSpec {
         activateAmpacityCalculation = true,
         activateParallelProximitySplitting = true,
         parallelProximityThreshold = Some(15.5),
+      )
+    }
+
+    "warn about a misspelled root path and still load the Simona config" in {
+      val typoConfig = ConfigFactory
+        .parseString("sim.gridConfig.refSystems = []")
+        .withFallback(minimalConfig)
+        .resolve()
+
+      SimonaConfig(typoConfig).simulationName.shouldBe(
+        "ConfigTestDataSimulation"
       )
     }
 
