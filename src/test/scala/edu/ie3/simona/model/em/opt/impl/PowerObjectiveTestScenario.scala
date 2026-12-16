@@ -457,20 +457,29 @@ trait PowerObjectiveTestScenario extends OptimizingTestLike {
   // to produce the wrong results here, we need two things:
   // 1. transformed prices with absolute values below (1 - eta), with adapted eta here: ~0.781
   // 2. a negative price somewhere
-  private val priceDataSoftConstraintsTest: SecondarySeriesData =
+  private val priceDataSoftConstraintsTestSelling: SecondarySeriesData =
     Seq((0.1d, 0.21d), (-0.1d, 1d)).toPriceData(oneHalfHour)
 
-  val paramsSoftConstraintsTest = OptimizationParams(
-    flexOptionsById = Map(
-      batUUID -> batteryHalfFull
-    ),
-    receivedData = Seq(priceDataSoftConstraintsTest),
-    timeParams = oneHalfHour,
-    objectiveFactory =
-      PriceObjectiveFactory(variant = CommonLossVariant.SoftConstraints),
-    solverLib = SolverLib.oJSolver,
-    tightenBoundaries = true,
-  )
+  protected val paramsSoftConstraintsTestSelling: OptimizationParams =
+    OptimizationParams(
+      flexOptionsById = Map(
+        batUUID -> batteryHalfFull
+      ),
+      receivedData = Seq(priceDataSoftConstraintsTestSelling),
+      timeParams = oneHalfHour,
+      objectiveFactory =
+        PriceObjectiveFactory(variant = CommonLossVariant.SoftConstraints),
+      solverLib = SolverLib.oJSolver,
+      tightenBoundaries = true,
+    )
+
+  private val priceDataSoftConstraintsTestBuying: SecondarySeriesData =
+    Seq((-1d, -0.21d)).toPriceData(oneHalfHour)
+
+  protected val paramsSoftConstraintsTestBuying: OptimizationParams =
+    paramsSoftConstraintsTestSelling.copy(
+      receivedData = Seq(priceDataSoftConstraintsTestBuying)
+    )
 
   /* TWO BATTERIES */
 

@@ -229,7 +229,7 @@ class SignedEnergyVariableObjectiveFactorySpec
       "not produce too small powers by impact of soft constraints" in {
 
         val results = FlexibilityOptimization.optimize(
-          paramsSoftConstraintsTest.copy(objectiveFactory =
+          paramsSoftConstraintsTestSelling.copy(objectiveFactory =
             PriceObjectiveFactory
           )
         )

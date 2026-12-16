@@ -548,7 +548,7 @@ class SplitPowerVarsObjectiveFactorySpec
       "not be impacted by soft constraints, since there are none" in {
 
         val results = FlexibilityOptimization.optimize(
-          paramsSoftConstraintsTest.copy(objectiveFactory =
+          paramsSoftConstraintsTestSelling.copy(objectiveFactory =
             PriceObjectiveFactory(constraint)
           )
         )
@@ -1432,7 +1432,7 @@ class SplitPowerVarsObjectiveFactorySpec
       "not be impacted by soft constraints, since there are none" in {
 
         val results = FlexibilityOptimization.optimize(
-          paramsSoftConstraintsTest.copy(objectiveFactory =
+          paramsSoftConstraintsTestSelling.copy(objectiveFactory =
             PriceObjectiveFactory(constraint)
           )
         )

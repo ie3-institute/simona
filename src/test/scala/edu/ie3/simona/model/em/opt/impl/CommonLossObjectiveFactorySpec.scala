@@ -681,10 +681,41 @@ class CommonLossObjectiveFactorySpec
         } withClue buildDebugString(results.assetSymbols)
       }
 
-      "not produce too small powers by impact of soft constraints" in {
+      "not produce too small powers by impact of soft constraints when selling" in {
 
         val results =
-          FlexibilityOptimization.optimize(paramsSoftConstraintsTest)
+          FlexibilityOptimization.optimize(paramsSoftConstraintsTestSelling)
+
+        results.solutionStatus shouldBe SolutionStatus.OPTIMAL
+
+        /*
+          EXPECTED RESULTS
+          The price-based objective with adapted charging
+          efficiency does not work properly with prices below
+          loss factor.
+         */
+
+        {
+          results.assetSymbols.checkStructure(
+            expectedAssets = 1,
+            expectedTimeSteps = 1,
+          )
+
+          results.assetSymbols.checkModelStateError(using stateEnergyTolerance)
+
+          val batRes = results.assetSymbols.res(batUUID)
+
+          // 0 kW, since result is pushed down by soft constraint
+          batRes(0).pVal should approximate(0d)
+          batRes(0).energyVal should approximate(6d)
+
+        } withClue buildDebugString(results.assetSymbols)
+      }
+
+      "not produce too small powers by impact of soft constraints when buying" in {
+
+        val results =
+          FlexibilityOptimization.optimize(paramsSoftConstraintsTestBuying)
 
         results.solutionStatus shouldBe SolutionStatus.OPTIMAL
 
