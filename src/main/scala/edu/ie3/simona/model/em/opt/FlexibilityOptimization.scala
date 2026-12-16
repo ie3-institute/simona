@@ -92,7 +92,7 @@ object FlexibilityOptimization {
         .mkString("")
     }
 
-    def energyTrajectories: Iterable[EmTrajectoryStepResult] = {
+    def energyTrajectories(emUuid: UUID): Iterable[EmTrajectoryStepResult] = {
       val flexOptionsMap = params.flexOptionsById.toMap
 
       assetSymbols
@@ -150,6 +150,7 @@ object FlexibilityOptimization {
               getLimits(flex, currentTick, currentState)
 
             val currentStepRes = EmTrajectoryStepResult(
+              emUuid,
               uuid,
               currentTick,
               currentTick,
@@ -178,6 +179,7 @@ object FlexibilityOptimization {
                   getLimits(tightenedFlex, stepEndTick, state)
 
                 EmTrajectoryStepResult(
+                  emUuid,
                   uuid,
                   currentTick,
                   stepEndTick,

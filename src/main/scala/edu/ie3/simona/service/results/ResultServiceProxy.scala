@@ -29,10 +29,14 @@ import edu.ie3.simona.service.results.Transformer3wResultSupport.{
 }
 import edu.ie3.simona.util.SimonaConstants.INIT_SIM_TICK
 import edu.ie3.simona.util.TickUtil.toTick
+import edu.ie3.util.scala.quantities.DefaultQuantities.zeroKW
 import org.apache.pekko.actor.typed.scaladsl.{Behaviors, StashBuffer}
 import org.apache.pekko.actor.typed.{ActorRef, Behavior, PostStop}
 import org.slf4j.Logger
+import squants.Power
 import squants.energy.EnergyConversions.EnergyNumeric
+import squants.energy.PowerConversions.PowerNumeric
+import squants.energy.Watts
 
 import java.nio.file.Paths
 import java.time.ZonedDateTime
@@ -122,11 +126,23 @@ object ResultServiceProxy {
       lastUpdate: Map[UUID, Long] = Map.empty,
       waitingForResults: Map[UUID, Long] = Map.empty,
       requiresSetPoint: Set[UUID] = Set.empty,
+      priceTrajectoryWriter: BufferedCsvWriter =
+        // FIXME very hacky
+        initWriter(
+          "price_trajectories.csv",
+          Array(
+            "currentTick",
+            "tick",
+            "priceBuy",
+            "priceSell",
+          ),
+        ),
       emTrajectoryWriter: BufferedCsvWriter =
         // FIXME very hacky
         initWriter(
           "em_trajectories.csv",
           Array(
+            "emUuid",
             "assetUuid",
             "currentTick",
             "tick",
@@ -145,12 +161,14 @@ object ResultServiceProxy {
             "variantId",
             "currentTick",
             "modelUuid",
-            "sampleTime",
-            "predictionHorizon",
-            "solver",
-            "tightenBoundaries",
+            // "sampleTime",
+            // "predictionHorizon",
+            // "solver",
+            // "tightenBoundaries",
             "solutionStatus",
             "objectiveValue",
+            "totalAbsPower",
+            "zeroPowerCount",
             "stateCalcError",
             "timeVariables",
             "timeObjectiveFunction",
@@ -448,11 +466,25 @@ object ResultServiceProxy {
       equal
     }
 
+    def printPriceTrajectoryRes(
+        res: PriceTrajectoryStepResult
+    ): Unit = {
+      priceTrajectoryWriter.write(
+        Map(
+          "currentTick" -> res.currentTick.toString,
+          "tick" -> res.tick.toString,
+          "priceBuy" -> res.priceBuy.toEuroPerMegawattHour.toString,
+          "priceSell" -> res.priceSell.toEuroPerMegawattHour.toString,
+        ).asJava
+      )
+    }
+
     def printEmTrajectoryRes(
         res: EmTrajectoryStepResult
     ): Unit = {
       emTrajectoryWriter.write(
         Map(
+          "emUuid" -> res.emUuid.toString,
           "assetUuid" -> res.assetUuid.toString,
           "currentTick" -> res.currentTick.toString,
           "tick" -> res.tick.toString,
@@ -478,23 +510,41 @@ object ResultServiceProxy {
             .toKilowattHours
         else Double.NaN
 
+      val totalAbsPower =
+        if res.result.solutionFound then
+          res.result.assetSymbols
+            .flatMap(_.results.flatMap(_.map(_._2.getOperatingPowerResult.abs)))
+            .sum
+            .toKilowatts
+        else Double.NaN
+
+      val zeroPowerCount =
+        if res.result.solutionFound then {
+          given Power = Watts(1e-3)
+          res.result.assetSymbols
+            .flatMap(_.results.flatMap(_.map(_._2.getOperatingPowerResult)))
+            .count(_ ~= zeroKW)
+        } else -1
+
       emMetricsWriter.write(
         Map(
           "variantId" -> res.variantId,
           "currentTick" -> res.result.params.timeParams.currentTick.toString,
           "modelUuid" -> res.modelUuid.toString,
-          "sampleTime" -> res.result.params.timeParams.sampleTime.toHours.toString,
-          "predictionHorizon" -> res.result.params.timeParams.predictionHorizon.toHours.toString,
-          "solver" -> res.result.params.solverLib.getClass.getSimpleName
-            .replace("$", ""),
-          "tightenBoundaries" -> {
-            if res.result.params.tightenBoundaries then "1" else "0"
-          },
+          // "sampleTime" -> res.result.params.timeParams.sampleTime.toHours.toString,
+          // "predictionHorizon" -> res.result.params.timeParams.predictionHorizon.toHours.toString,
+          // "solver" -> res.result.params.solverLib.getClass.getSimpleName
+          //  .replace("$", ""),
+          // "tightenBoundaries" -> {
+          //  if res.result.params.tightenBoundaries then "1" else "0"
+          // },
           "solutionStatus" -> res.result.solutionStatus.getClass.getSimpleName
             .replace("$", ""),
           "objectiveValue" -> res.result.objectiveValue
             .getOrElse(Double.NaN)
             .toString,
+          "totalAbsPower" -> totalAbsPower.toString,
+          "zeroPowerCount" -> zeroPowerCount.toString,
           "stateCalcError" -> stateCalcError.toString,
           "timeVariables" -> res.result.timeMeasurements.variables.toString,
           "timeObjectiveFunction" -> res.result.timeMeasurements.objectiveFunction.toString,
@@ -664,6 +714,11 @@ object ResultServiceProxy {
         stateData.notifyListener(flexOptionsResult)
 
         stateData.addResult(flexOptionsResult)
+
+      case priceTrajectoryRes: PriceTrajectoryStepResult =>
+        // notify listener
+        stateData.printPriceTrajectoryRes(priceTrajectoryRes)
+        stateData
 
       case emTrajectoryRes: EmTrajectoryStepResult =>
         // notify listener

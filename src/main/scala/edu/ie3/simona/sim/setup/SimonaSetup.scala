@@ -22,7 +22,7 @@ import edu.ie3.simona.agent.participant.{
 import edu.ie3.simona.api.data.SetupData
 import edu.ie3.simona.api.loading.{AddonLoader, JarLoader, ProvidedData}
 import edu.ie3.simona.config.SimonaConfig
-import edu.ie3.simona.event.RuntimeEvent
+import edu.ie3.simona.event.{ResultEvent, RuntimeEvent}
 import edu.ie3.simona.event.listener.{ResultListener, RuntimeEventListener}
 import edu.ie3.simona.io.grid.GridProvider
 import edu.ie3.simona.ontology.messages.ResultMessage.ResultResponse
@@ -234,6 +234,7 @@ class SimonaSetup(
   def priceService(
       context: ActorContext[?],
       scheduler: ActorRef[SchedulerMessage],
+      resultListener: ActorRef[ResultEvent],
   ): Option[ActorRef[ServiceMessage]] =
     simonaConfig.input.prices.datasource.map { dataSource =>
       context.spawn(
@@ -243,6 +244,7 @@ class SimonaSetup(
             dataSource,
             simonaConfig.input.prices.forecast,
             simonaConfig.time.simStartTime,
+            resultListener,
           ),
           ScheduleLock.singleKey(context, scheduler, INIT_SIM_TICK),
         ),

@@ -15,6 +15,8 @@ import edu.ie3.datamodel.models.value.EnergyPriceValue
 import edu.ie3.simona.config.ConfigParams.BaseCsvParams
 import edu.ie3.simona.config.InputConfig
 import edu.ie3.simona.config.InputConfig.PriceAdjustments
+import edu.ie3.simona.event.ResultEvent
+import edu.ie3.simona.event.ResultEvent.PriceTrajectoryStepResult
 import edu.ie3.simona.exceptions.WeatherServiceException.InvalidRegistrationRequestException
 import edu.ie3.simona.exceptions.{InitializationException, ServiceException}
 import edu.ie3.simona.ontology.messages.ServiceMessage
@@ -71,6 +73,7 @@ object EnergyPriceService extends SimonaService {
       sourceDefinition: InputConfig.PriceDatasource,
       forecastConfig: InputConfig.PriceForecast,
       startDateTime: ZonedDateTime,
+      resultListener: ActorRef[ResultEvent],
   ) extends InitializeServiceStateData
 
   /** State data of an initialized price service.
@@ -95,6 +98,7 @@ object EnergyPriceService extends SimonaService {
         ActorRef[ServiceMessage.Response]
       ]] = Map.empty,
       forecastData: ForecastData,
+      resultListener: ActorRef[ResultEvent],
   ) extends ServiceBaseStateData
 
   /** Configuration data for the service.
@@ -197,6 +201,7 @@ object EnergyPriceService extends SimonaService {
             sourceDefinition,
             forecastConfig,
             startDateTime,
+            resultListener,
           ) =>
         given simulationStart: ZonedDateTime = startDateTime
         val valueClass = classOf[EnergyPriceValue]
@@ -269,6 +274,7 @@ object EnergyPriceService extends SimonaService {
                     simulationStart,
                   ),
                   forecastData = ForecastData(forecastConfig),
+                  resultListener = resultListener,
                 )
 
               (initializedStateData, activationTicks.nextTick)
@@ -407,14 +413,27 @@ object EnergyPriceService extends SimonaService {
               case (tick, value) =>
                 tick -> createProsumerPrice(value)
             }
+
           forecastData = forecastData.update(
             currentTick = tick,
             forecastParams = forecastParams,
           )
 
-          SecondarySeriesData(
+          val priceSeriesNoise =
             forecastData.applyToSeries(priceSeries, forecastParams)
-          )
+
+          priceSeriesNoise
+            .map { case (priceTick, priceData) =>
+              PriceTrajectoryStepResult(
+                tick,
+                priceTick,
+                priceData.priceBuy,
+                priceData.priceSell,
+              )
+            }
+          // .foreach(serviceStateData.resultListener ! _)
+
+          SecondarySeriesData(priceSeriesNoise)
       }
 
       actors.foreach {

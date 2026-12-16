@@ -12,7 +12,7 @@ import edu.ie3.simona.agent.grid.GridAgentCoordinator
 import edu.ie3.simona.agent.participant.ParticipantAgent
 import edu.ie3.simona.api.ExtSimAdapter
 import edu.ie3.simona.config.SimonaConfig
-import edu.ie3.simona.event.RuntimeEvent
+import edu.ie3.simona.event.{ResultEvent, RuntimeEvent}
 import edu.ie3.simona.event.listener.{
   DelayedStopHelper,
   ResultListener,
@@ -448,6 +448,7 @@ object SimonaSimSpec extends ConfigTestData {
     override def priceService(
         context: ActorContext[?],
         scheduler: ActorRef[SchedulerMessage],
+        resultListener: ActorRef[ResultEvent],
     ): Option[ActorRef[ServiceMessage]] =
       None
 

@@ -116,6 +116,7 @@ object EmModelStrat {
         new OptimizingFlexStrat(
           sampleTime = sampleTime,
           predictionHorizon = predictionHorizon,
+          modelUuid = modelUuid,
           objFactory,
         )
       )

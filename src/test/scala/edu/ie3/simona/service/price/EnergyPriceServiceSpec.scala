@@ -14,6 +14,7 @@ import edu.ie3.simona.config.InputConfig.{
   PriceDatasource,
   PriceForecast,
 }
+import edu.ie3.simona.event.ResultEvent
 import edu.ie3.simona.ontology.messages.SchedulerMessage.{
   Completion,
   ScheduleActivation,
@@ -77,6 +78,7 @@ class EnergyPriceServiceSpec
   )
 
   private val scheduler = TestProbe[SchedulerMessage]("scheduler")
+  private val resultListener = TestProbe[ResultEvent]("resultListener")
   private val agent1 = TestProbe[ParticipantAgent.Message]("agent1")
   private val agent2 = TestProbe[ParticipantAgent.Message]("agent2")
 
@@ -95,6 +97,7 @@ class EnergyPriceServiceSpec
           dataSourceConfig,
           forecastConfig,
           simulationStartDate,
+          resultListener.ref,
         ),
         serviceKey,
       )

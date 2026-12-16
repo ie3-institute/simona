@@ -38,12 +38,15 @@ import java.util.UUID
   *   The amount of time that is predicted into the future, i.e. the last step
   *   is this amount of time away from the current point in simulation time.
   *   Should be a multiple of [[sampleTime]].
+  * @param modelUuid
+  *   The UUID of the EM unit.
   * @param objectiveFactory
   *   The factory creating asset symbols and the optimization objective to use.
   */
 final case class OptimizingFlexStrat(
     sampleTime: Time,
     predictionHorizon: Time,
+    modelUuid: UUID,
     objectiveFactory: ObjectiveFactory[? <: AssetStepSymbols],
 ) extends EmModelStrat[EnergyBoundariesFlexOptions] {
 
@@ -106,7 +109,7 @@ final case class OptimizingFlexStrat(
       )
     }
 
-    result.energyTrajectories.foreach(resultListener ! _)
+    result.energyTrajectories(modelUuid).foreach(resultListener ! _)
 
     FlexibilityOptimization.extractSetPoints(flexOptionsById, result)
   }

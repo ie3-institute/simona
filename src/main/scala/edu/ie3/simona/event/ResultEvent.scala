@@ -25,6 +25,7 @@ import edu.ie3.datamodel.models.result.thermal.{
 import edu.ie3.datamodel.models.result.{CongestionResult, NodeResult}
 import edu.ie3.simona.agent.grid.GridResultsSupport.PartialTransformer3wResult
 import edu.ie3.simona.model.em.opt.FlexibilityOptimization.OptimizationResult
+import edu.ie3.util.quantities.prices.EnergyPrice
 import tech.units.indriya.ComparableQuantity
 
 import java.time.ZonedDateTime
@@ -176,7 +177,15 @@ object ResultEvent {
       flexOptionsResult: FlexOptionsResult
   ) extends ResultEvent
 
+  final case class PriceTrajectoryStepResult(
+      currentTick: Long,
+      tick: Long,
+      priceBuy: EnergyPrice,
+      priceSell: EnergyPrice,
+  ) extends ResultEvent
+
   final case class EmTrajectoryStepResult(
+      emUuid: UUID,
       assetUuid: UUID,
       currentTick: Long,
       tick: Long,

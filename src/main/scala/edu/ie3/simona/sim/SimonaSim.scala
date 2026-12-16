@@ -109,7 +109,7 @@ object SimonaSim {
           simonaSetup.weatherService(ctx, scheduler)
 
         // optionally, a price service
-        val priceService = simonaSetup.priceService(ctx, scheduler)
+        val priceService = simonaSetup.priceService(ctx, scheduler, resultProxy)
 
         // load profile service
         val loadProfileService = simonaSetup.loadProfileService(ctx, scheduler)
