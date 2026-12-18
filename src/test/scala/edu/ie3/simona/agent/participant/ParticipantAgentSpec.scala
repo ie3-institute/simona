@@ -196,8 +196,8 @@ class ParticipantAgentSpec extends ScalaTestWithActorTestKit with UnitSpec {
           gridAgent.ref,
         )
 
-        gridAgent.expectMessageType[AssetPowerChangedMessage] match {
-          case AssetPowerChangedMessage(_, p, q) =>
+        gridAgent.expectMessageType[AssetPowerUnchangedMessage] match {
+          case AssetPowerUnchangedMessage(_, p, q) =>
             p should approximate(Kilowatts(2))
             // not voltage dependent
             q should approximate(Kilovars(0.968644209676))
