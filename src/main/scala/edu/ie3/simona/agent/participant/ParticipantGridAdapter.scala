@@ -107,42 +107,46 @@ final case class ParticipantGridAdapter(
         s"Power request expected for $expectedRequestTick, but not for current tick $currentTick"
       )
 
-    val result = (avgPowerResult match {
-      case Some(cache @ AvgPowerResult(windowStart, windowEnd, voltage, _, _))
-          if windowEnd == currentTick =>
+    def calc(
+        windowStart: Long,
+        windowEnd: Long,
+        previousPower: Option[ComplexPower],
+    ): AvgPowerResult = {
+      val avgPower = averageApparentPower(
+        tickToPower,
+        windowStart,
+        windowEnd,
+        reactivePowerFuncOpt.map(_.apply(newVoltage)),
+        log,
+      )
+      AvgPowerResult(
+        windowStart,
+        windowEnd,
+        newVoltage,
+        avgPower,
+        newResult = !previousPower.contains(avgPower),
+      )
+    }
+
+    val result = avgPowerResult match {
+      case Some(
+            cache @ AvgPowerResult(windowStart, windowEnd, voltage, avgPower, _)
+          ) if windowEnd == currentTick =>
         // Results have been calculated for the same tick...
         if voltage =~ newVoltage then {
           // ... and same voltage, return cached result
-          Left(cache)
+          cache.copy(newResult = false)
         } else {
           // ... and different voltage, results have to be re-calculated with same params
-          Right(windowStart, windowEnd)
+          calc(windowStart, windowEnd, Some(avgPower))
         }
-      case Some(AvgPowerResult(_, windowEnd, _, _, _)) =>
+      case Some(AvgPowerResult(windowStart, windowEnd, _, avgPower, _)) =>
         // Results have been calculated for a former tick, take former windowEnd as the new windowStart
-        Right(windowEnd, currentTick)
+        calc(windowEnd, currentTick, None)
       case None =>
         // No results have been calculated whatsoever, calculate from simulation start (0)
-        Right(0L, currentTick)
-    }).fold(
-      cachedResult => cachedResult.copy(newResult = false),
-      { case (windowStart: Long, windowEnd: Long) =>
-        val avgPower = averageApparentPower(
-          tickToPower,
-          windowStart,
-          windowEnd,
-          reactivePowerFuncOpt.map(_.apply(newVoltage)),
-          log,
-        )
-        AvgPowerResult(
-          windowStart,
-          windowEnd,
-          newVoltage,
-          avgPower,
-          newResult = true,
-        )
-      },
-    )
+        calc(0L, currentTick, None)
+    }
 
     val reducedMap = reduceTickToPowerMap(tickToPower, result.windowStart)
 
