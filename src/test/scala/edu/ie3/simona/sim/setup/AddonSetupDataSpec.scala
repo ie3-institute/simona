@@ -7,49 +7,36 @@
 package edu.ie3.simona.sim.setup
 
 import edu.ie3.datamodel.models.value.Value
-import edu.ie3.simona.api.data.connection.ExtEmDataConnection.EmMode
-import edu.ie3.simona.api.data.connection.{
-  ExtEmDataConnection,
-  ExtEvDataConnection,
-  ExtPrimaryDataConnection,
-  ExtResultDataConnection,
-}
-import edu.ie3.simona.ontology.messages.ServiceMessage
+import edu.ie3.simona.api.data.connection.ExtPrimaryDataConnection
+import edu.ie3.simona.event.listener.ResultListener
 import edu.ie3.simona.service.em.ExtEmDataService
 import edu.ie3.simona.service.ev.ExtEvDataService
-import edu.ie3.simona.service.primary.{
-  ExtPrimaryServiceWorker,
-  PrimaryServiceProxy,
-}
+import edu.ie3.simona.service.primary.ExtPrimaryServiceWorker
+import edu.ie3.simona.service.results.ExtResultProvider
 import edu.ie3.simona.test.common.UnitSpec
 import org.apache.pekko.actor.testkit.typed.scaladsl.{
   ScalaTestWithActorTestKit,
   TestProbe,
 }
-import org.slf4j.{Logger, LoggerFactory}
 
 import java.util.UUID
-import scala.jdk.CollectionConverters.{MapHasAsJava, SeqHasAsJava}
+import scala.jdk.CollectionConverters.MapHasAsJava
 
 class AddonSetupDataSpec extends ScalaTestWithActorTestKit with UnitSpec {
 
   "An AddonSetupData" should {
-    given Logger = LoggerFactory.getLogger("AddonSetupDataSpec")
 
     val emptyMapInput = Map.empty[UUID, Class[? <: Value]].asJava
-    val emptyUuidList = List.empty[UUID].asJava
 
     "be updated with an ExtPrimaryDataConnection correctly" in {
       val extSimSetupData = AddonSetupData.apply
 
       val connection = new ExtPrimaryDataConnection(emptyMapInput)
       val primaryRef =
-        TestProbe[PrimaryServiceProxy.Message]("primary_service").ref
+        TestProbe[ExtPrimaryServiceWorker.Message]("primary_service").ref
 
-      val updated = extSimSetupData.update(
-        connection,
-        primaryRef,
-      )
+      val updated =
+        extSimSetupData.updatePrimaryDataService(connection, primaryRef)
 
       updated.extSimAdapters shouldBe empty
       updated.primaryDataServices shouldBe Seq((connection, primaryRef))
@@ -59,20 +46,20 @@ class AddonSetupDataSpec extends ScalaTestWithActorTestKit with UnitSpec {
       updated.resultProviders shouldBe empty
     }
 
-    "be updated with multiple ExtPrimaryDataConnection correctly" in {
+    "be updated with multiple ExtPrimaryDataConnections correctly" in {
       val extSimSetupData = AddonSetupData.apply
 
       val connection1 = new ExtPrimaryDataConnection(emptyMapInput)
       val primaryRef1 =
-        TestProbe[PrimaryServiceProxy.Message]("primary_service1").ref
+        TestProbe[ExtPrimaryServiceWorker.Message]("primary_service1").ref
 
       val connection2 = new ExtPrimaryDataConnection(emptyMapInput)
       val primaryRef2 =
-        TestProbe[PrimaryServiceProxy.Message]("primary_service2").ref
+        TestProbe[ExtPrimaryServiceWorker.Message]("primary_service2").ref
 
       val updated = extSimSetupData
-        .update(connection1, primaryRef1)
-        .update(connection2, primaryRef2)
+        .updatePrimaryDataService(connection1, primaryRef1)
+        .updatePrimaryDataService(connection2, primaryRef2)
 
       updated.extSimAdapters shouldBe empty
       updated.primaryDataServices shouldBe Seq(
@@ -85,61 +72,47 @@ class AddonSetupDataSpec extends ScalaTestWithActorTestKit with UnitSpec {
       updated.resultProviders shouldBe empty
     }
 
-    "be updated with an ExtInputDataConnection correctly" in {
+    "be updated with external input data connections correctly" in {
       val extSimSetupData = AddonSetupData.apply
 
       val primaryConnection = new ExtPrimaryDataConnection(emptyMapInput)
       val primaryRef =
         TestProbe[ExtPrimaryServiceWorker.Message]("primary_service").ref
 
-      val evConnection = new ExtEvDataConnection()
+      val primaryUpdated =
+        extSimSetupData.updatePrimaryDataService(primaryConnection, primaryRef)
+
+      primaryUpdated.primaryDataServices shouldBe Seq(
+        (primaryConnection, primaryRef)
+      )
+      primaryUpdated.emDataService shouldBe None
+      primaryUpdated.evDataService shouldBe None
+
       val evRef = TestProbe[ExtEvDataService.Message]("ev_service").ref
 
-      val emConnection = new ExtEmDataConnection(emptyUuidList, EmMode.BASE)
+      val evUpdated = extSimSetupData.updateEvDataService(evRef)
+
+      evUpdated.primaryDataServices shouldBe empty
+      evUpdated.evDataService shouldBe Some(evRef)
+      evUpdated.emDataService shouldBe None
+
       val emRef = TestProbe[ExtEmDataService.Message]("em_service").ref
 
-      val cases = Table(
-        ("connection", "serviceRef", "expected"),
-        (
-          primaryConnection,
-          primaryRef,
-          extSimSetupData.copy(primaryDataServices =
-            Seq((primaryConnection, primaryRef))
-          ),
-        ),
-        (
-          evConnection,
-          evRef,
-          extSimSetupData.copy(evDataService = Some(evRef)),
-        ),
-        (
-          emConnection,
-          emRef,
-          extSimSetupData.copy(emDataService = Some(emRef)),
-        ),
-      )
+      val emUpdated = extSimSetupData.updateEmDataService(emRef)
 
-      forAll(cases) { (connection, serviceRef, expected) =>
-        val updated = extSimSetupData.update(connection, serviceRef)
-
-        updated.extSimAdapters shouldBe expected.extSimAdapters
-        updated.primaryDataServices shouldBe expected.primaryDataServices
-        updated.emDataService shouldBe expected.emDataService
-        updated.evDataService shouldBe expected.evDataService
-        updated.resultListeners shouldBe empty
-        updated.resultProviders shouldBe empty
-      }
+      emUpdated.primaryDataServices shouldBe empty
+      emUpdated.evDataService shouldBe None
+      emUpdated.emDataService shouldBe Some(emRef)
     }
 
-    "be updated with an ExtResultDataConnection correctly" in {
+    "be updated with a result provider correctly" in {
       val extSimSetupData = AddonSetupData.apply
 
-      val resultConnection = new ExtResultDataConnection(emptyUuidList)
       val resultServiceProxyRef =
-        TestProbe[ServiceMessage]("resultServiceProxy").ref
+        TestProbe[ExtResultProvider.Message]("resultServiceProxy").ref
 
       val updated =
-        extSimSetupData.update(resultConnection, resultServiceProxyRef)
+        extSimSetupData.updateResultProvider(resultServiceProxyRef)
 
       updated.extSimAdapters shouldBe empty
       updated.primaryDataServices shouldBe empty
@@ -154,30 +127,24 @@ class AddonSetupDataSpec extends ScalaTestWithActorTestKit with UnitSpec {
 
       val primaryConnection = new ExtPrimaryDataConnection(emptyMapInput)
       val primaryRef =
-        TestProbe[PrimaryServiceProxy.Message]("primary_service").ref
+        TestProbe[ExtPrimaryServiceWorker.Message]("primary_service").ref
 
-      val evConnection = new ExtEvDataConnection()
       val evRef = TestProbe[ExtEvDataService.Message]("ev_service").ref
 
-      val emConnection = new ExtEmDataConnection(emptyUuidList, EmMode.BASE)
       val emRef = TestProbe[ExtEmDataService.Message]("em_service").ref
 
-      val resultConnection = new ExtResultDataConnection(emptyUuidList)
       val resultServiceProxyRef =
-        TestProbe[ServiceMessage]("resultServiceProxy").ref
+        TestProbe[ExtResultProvider.Message]("resultServiceProxy").ref
 
       val updated = extSimSetupData
-        .update(primaryConnection, primaryRef)
-        .update(emConnection, emRef)
-        .update(evConnection, evRef)
-        .update(resultConnection, resultServiceProxyRef)
+        .updatePrimaryDataService(primaryConnection, primaryRef)
+        .updateEmDataService(emRef)
+        .updateEvDataService(evRef)
+        .updateResultProvider(resultServiceProxyRef)
 
       updated.extSimAdapters shouldBe empty
       updated.primaryDataServices shouldBe Seq(
-        (
-          primaryConnection,
-          primaryRef,
-        )
+        (primaryConnection, primaryRef)
       )
       updated.emDataService shouldBe Some(emRef)
       updated.evDataService shouldBe Some(evRef)
@@ -186,12 +153,11 @@ class AddonSetupDataSpec extends ScalaTestWithActorTestKit with UnitSpec {
     }
 
     "return evDataService correctly" in {
-      val evConnection = new ExtEvDataConnection()
       val evRef = TestProbe[ExtEvDataService.Message]("ev_service").ref
 
       val cases = Table(
         ("extSimSetupData", "expectedService"),
-        (AddonSetupData.apply.update(evConnection, evRef), Some(evRef)),
+        (AddonSetupData.apply.updateEvDataService(evRef), Some(evRef)),
         (AddonSetupData.apply, None),
       )
 
@@ -201,23 +167,29 @@ class AddonSetupDataSpec extends ScalaTestWithActorTestKit with UnitSpec {
     }
 
     "return emDataService correctly" in {
-      val emConnection = new ExtEmDataConnection(emptyUuidList, EmMode.BASE)
-      val emRef = TestProbe[ServiceMessage]("em_service").ref
+      val emRef = TestProbe[ExtEmDataService.Message]("em_service").ref
 
       val cases = Table(
-        ("extSimSetupData", "expectedConnection", "expectedService"),
+        ("extSimSetupData", "expectedService"),
         (
-          AddonSetupData.apply.update(emConnection, emRef),
-          Some(emConnection),
+          AddonSetupData.apply.updateEmDataService(emRef),
           Some(emRef),
         ),
-        (AddonSetupData.apply, None, None),
+        (AddonSetupData.apply, None),
       )
 
-      forAll(cases) { (extSimSetupData, expectedConnection, expectedService) =>
+      forAll(cases) { (extSimSetupData, expectedService) =>
         extSimSetupData.emDataService shouldBe expectedService
       }
     }
-  }
 
+    "be updated with a result listener correctly" in {
+      val listenerRef = TestProbe[ResultListener.Message]("result_listener").ref
+
+      val updated = AddonSetupData.apply.updateResultListener(listenerRef)
+
+      updated.resultListeners shouldBe Seq(listenerRef)
+    }
+
+  }
 }

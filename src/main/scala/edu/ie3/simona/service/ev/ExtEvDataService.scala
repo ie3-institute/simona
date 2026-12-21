@@ -389,6 +389,11 @@ object ExtEvDataService extends SimonaService with ExtDataSupport {
             freeLots = ReceiveDataMap.empty
           )
         }
+
+      case emFlexMessage: EmFlexMessage =>
+        throw ServiceException(
+          s"Unexpected message received by ExtEvDataService: $emFlexMessage"
+        )
     }
   }
 }

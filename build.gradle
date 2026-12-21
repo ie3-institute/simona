@@ -101,8 +101,8 @@ dependencies {
   }
 
   /* logging */
-  implementation "com.typesafe.scala-logging:scala-logging_${scalaVersion}:3.9.6" // pekko scala logging
-  implementation "ch.qos.logback:logback-classic:1.6.8"
+  implementation "com.typesafe.scala-logging:scala-logging_${scalaVersion}:4.0.0" // pekko scala logging
+  implementation "ch.qos.logback:logback-classic:1.6.10"
 
   /* testing */
   // scalatest & junit
@@ -141,8 +141,8 @@ dependencies {
   /* config */
   implementation 'com.typesafe:config:1.4.10'
   implementation "com.github.scopt:scopt_${scalaVersion}:4.2.0" // cmd args parser
-  implementation "com.github.pureconfig:pureconfig-core_${scalaVersion}:0.17.11"
-  implementation "com.github.pureconfig:pureconfig-generic-scala3_${scalaVersion}:0.17.11"
+  implementation "com.github.pureconfig:pureconfig-core_${scalaVersion}:0.17.12"
+  implementation "com.github.pureconfig:pureconfig-generic-scala3_${scalaVersion}:0.17.12"
 
   // JTS
   implementation("org.locationtech.jts:jts-core:${jtsVersion}") {
