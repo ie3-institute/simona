@@ -102,7 +102,7 @@ dependencies {
 
   /* logging */
   implementation "com.typesafe.scala-logging:scala-logging_${scalaVersion}:4.0.0" // pekko scala logging
-  implementation "ch.qos.logback:logback-classic:1.6.8"
+  implementation "ch.qos.logback:logback-classic:1.6.10"
 
   /* testing */
   // scalatest & junit
