@@ -90,17 +90,20 @@ object SoilImageSeries {
       term: Int => Vector[Double],
       isConverged: (Int, Vector[Double], Vector[Double]) => Boolean,
   ): Vector[Double] = {
-    var sums = Vector.empty[Double]
-    var i = 1
-    var converged = false
-    while i <= IMAGE_SERIES_MAX_TERMS && !converged do {
+    @annotation.tailrec
+    def loop(i: Int, sums: Vector[Double]): Vector[Double] = {
       val terms = term(i)
-      if sums.isEmpty then sums = Vector.fill(terms.size)(0.0)
-      sums = sums.zip(terms).map((sum, termValue) => sum + termValue)
-      converged = isConverged(i, terms, sums)
-      i += 1
+      val initSums = if sums.isEmpty then Vector.fill(terms.size)(0.0) else sums
+      val newSums = initSums.zip(terms).map((sum, termValue) => sum + termValue)
+      if isConverged(i, terms, newSums) then newSums
+      else if i >= IMAGE_SERIES_MAX_TERMS then
+        throw new IllegalStateException(
+          s"Image series did not converge after $IMAGE_SERIES_MAX_TERMS terms."
+        )
+      else loop(i + 1, newSums)
     }
-    sums
+
+    loop(1, Vector.empty[Double])
   }
 
   /** Checks whether all image-source series terms are small compared to their
@@ -125,6 +128,7 @@ object SoilImageSeries {
     terms
       .zip(sums)
       .forall((term, sum) =>
-        abs(term) < IMAGE_SERIES_CONVERGENCE_TOLERANCE * abs(sum)
+        if sum == 0.0 then term == 0.0
+        else abs(term) < IMAGE_SERIES_CONVERGENCE_TOLERANCE * abs(sum)
       )
 }

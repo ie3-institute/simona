@@ -78,7 +78,10 @@ object SoilThermalResistanceCalculations extends LazyLogging {
     * resistances, T4 = (rhoSoilDry / 2pi) * (ln(k) - ln(k_P)) + (rhoSoilWet /
     * 2pi) * ln(k_P), where ln(k_P) = 2pi * delta_thetaSoilDry / (rhoSoilWet *
     * W) is derived from the limit over-temperature delta_theta_ET and the total
-    * loss per unit length W of the cable.
+    * loss per unit length W of the cable. If the boundary isotherm's radius
+    * (measured from the cable axis) shrinks to the cable's outer surface
+    * (ln(k_P) >= ln(k)), no dry zone can form and the resistance reduces to the
+    * wet soil resistance.
     *
     * @param soilType
     *   The soil type providing the wet and dry specific thermal resistivities
@@ -116,14 +119,11 @@ object SoilThermalResistanceCalculations extends LazyLogging {
 
     val lnK = calcGeometricFactor(depthCable, cableDiameter)
     val lnKp = (TWO_PI * deltaThetaSoilDry) / (rhoSoilWet * w)
-    if lnKp >= lnK then {
-      throw new IllegalArgumentException(
-        s"The boundary isotherm of the dry zone exceeds the cable position (ln(k_P) = $lnKp, ln(k) = $lnK). No dry zone can form for the given losses, falling back to the wet soil resistance."
-      )
-    }
+    val dryZoneShare = max(0.0, lnK - lnKp)
 
     KelvinMetersPerWatt(
-      (rhoSoilDry / TWO_PI) * (lnK - lnKp) + (rhoSoilWet / TWO_PI) * lnKp
+      (rhoSoilWet / TWO_PI) * lnK +
+        ((rhoSoilDry - rhoSoilWet) / TWO_PI) * dryZoneShare
     )
   }
 
@@ -468,13 +468,12 @@ object SoilThermalResistanceCalculations extends LazyLogging {
       specificHeatCapacity: VolumetricHeatCapacity,
       depth: Length,
       innerRadius: Length,
-  ): VolumetricHeatCapacity = {
+  ): ThermalCapacityPerLength = {
     val outerRadius = calcSoilModelOuterRadius(depth, innerRadius)
-    val area =
+    val area = SquareMeters(
       Pi * (pow(outerRadius.toMeters, 2) - pow(innerRadius.toMeters, 2))
-    JoulesPerCubicMeterKelvin(
-      area * specificHeatCapacity.toJoulesPerCubicMeterKelvin
     )
+    specificHeatCapacity * area
   }
 
   private[ampacity] final case class EnvironmentalCell(

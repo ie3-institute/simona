@@ -5,14 +5,15 @@
  */
 
 package edu.ie3.simona.model.grid.ampacity
+import edu.ie3.simona.model.grid.ampacity.SoilBoundaryReflection.calcBoundaryReflectionFactor
 import edu.ie3.simona.model.grid.ampacity.SoilImageSeries.{
   calcImageSeriesCoefficients,
   isImageSeriesConverged,
   sumImageSeries,
 }
-import edu.ie3.simona.model.grid.ampacity.SoilBoundaryReflection.calcBoundaryReflectionFactor
 import edu.ie3.util.quantities.thermal.ThermalResistivity
 import squants.space.Length
+
 import scala.math.*
 
 /** Soil thermal resistance calculations for a single cable in non-uniform soil,

@@ -6,17 +6,16 @@
 
 package edu.ie3.simona.model.grid.ampacity
 
-import com.typesafe.scalalogging.LazyLogging
+import edu.ie3.simona.model.grid.ampacity.SoilBoundaryReflection.calcBoundaryReflectionFactor
 import edu.ie3.simona.model.grid.ampacity.SoilImageSeries.{
   IMAGE_SERIES_CONVERGENCE_TOLERANCE,
   calcImageSeriesCoefficients,
   isImageSeriesConverged,
   sumImageSeries,
 }
-import edu.ie3.simona.model.grid.ampacity.SoilBoundaryReflection.calcBoundaryReflectionFactor
-import edu.ie3.util.quantities.thermal.{KelvinMetersPerWatt, ThermalResistivity}
-
+import edu.ie3.util.quantities.thermal.ThermalResistivity
 import squants.space.Length
+
 import scala.math.*
 
 /** Soil thermal resistance calculations for a group of cables in non-uniform
@@ -24,7 +23,7 @@ import scala.math.*
   * external thermal resistance of power cables in a group buried in non-uniform
   * soil", Electric Power Systems Research, 29(1) (1994).
   */
-object SoilThermalResistanceCableGroup extends LazyLogging {
+object SoilThermalResistanceCableGroup {
 
   private val FOUR_PI: Double = 4 * Pi
 
@@ -121,10 +120,9 @@ object SoilThermalResistanceCableGroup extends LazyLogging {
     val a = distanceToBoundary.toMeters
     val t = layerThickness.toMeters
     if h <= 0 || s <= 0 || a <= 0 || t <= 0 then {
-      val message =
+      throw new IllegalArgumentException(
         s"All distances must be positive, but were h=$h m, s=$s m, a=$a m, t=$t m."
-      logger.error(message)
-      throw new IllegalArgumentException(message)
+      )
     }
     val coefficients =
       calcImageSeriesCoefficients(soilResistivity, layerResistivity)
@@ -216,10 +214,9 @@ object SoilThermalResistanceCableGroup extends LazyLogging {
     val h = distanceToSurface.toMeters
     val s = axialSpacing.toMeters
     if a <= 0 || h <= 0 || s <= 0 then {
-      val message =
+      throw new IllegalArgumentException(
         s"All distances must be positive, but were a=$a m, h=$h m, s=$s m."
-      logger.error(message)
-      throw new IllegalArgumentException(message)
+      )
     }
     val rho1 = soilResistivity.toKelvinMetersPerWatt
     val rho2 = layerResistivity.toKelvinMetersPerWatt

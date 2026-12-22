@@ -6,17 +6,25 @@
 
 package edu.ie3.simona.model.grid.ampacity
 
-import edu.ie3.simona.model.grid.ampacity.SoilThermalResistanceCalculations.calcThermalResistanceToSoilSingleCable
+import edu.ie3.simona.model.grid.ampacity.SoilThermalResistanceCalculations.{
+  calcGeometricFactor,
+  calcThermalResistanceToSoilDryZone,
+  calcThermalResistanceToSoilSingleCable,
+}
 import edu.ie3.simona.model.grid.ampacity.SoilBoundaryReflection.calcBoundaryReflectionFactor
 import edu.ie3.simona.model.grid.ampacity.SoilThermalResistanceSingleCable.*
 
 import edu.ie3.simona.test.common.UnitSpec
+import edu.ie3.simona.test.common.input.SoilInputTestData
+import edu.ie3.util.quantities.energy.WattsPerMeter
 import edu.ie3.util.quantities.thermal.{KelvinMetersPerWatt, ThermalResistivity}
 
 import squants.thermal.{Celsius, Temperature}
 import squants.Meters
 
-class SoilThermalResistanceSingleCableSpec extends UnitSpec {
+class SoilThermalResistanceSingleCableSpec
+    extends UnitSpec
+    with SoilInputTestData {
 
   implicit val resistanceTolerance: ThermalResistivity = KelvinMetersPerWatt(
     1e-10
@@ -202,6 +210,33 @@ class SoilThermalResistanceSingleCableSpec extends UnitSpec {
         Meters(0.7),
         Meters(0.04),
       )
+    }
+  }
+
+  "return wet-soil resistance when no dry zone can form" in {
+    val depth = Meters(-0.7)
+    val cableDiameter = Meters(0.04)
+    val wetResistivity = KelvinMetersPerWatt(1.0)
+    val lnK = calcGeometricFactor(depth, cableDiameter)
+    val lossesAtThreshold = (2 * math.Pi * 15.0) / lnK
+    val losses = Seq(
+      WattsPerMeter(lossesAtThreshold),
+      WattsPerMeter(lossesAtThreshold / 2.0),
+    )
+    val expected = calcThermalResistanceToSoilSingleCable(
+      wetResistivity,
+      depth,
+      cableDiameter,
+    )
+
+    losses.foreach { cableLosses =>
+      val actual = calcThermalResistanceToSoilDryZone(
+        defaultSoilType,
+        depth,
+        cableDiameter,
+        cableLosses,
+      )
+      actual should approximate(expected)
     }
   }
 }

@@ -66,12 +66,20 @@ class SoilImageSeriesSpec extends UnitSpec {
     sums(1) should approximate(2.0)
   }
 
-  "stop at the maximum number of terms if the series does not converge" in {
-    val sums = sumImageSeries(
-      _ => Vector(1.0),
-      (_, _, _) => false,
-    )
-    sums(0) shouldBe IMAGE_SERIES_MAX_TERMS.toDouble
+  "throw if the series does not converge within the maximum number of terms" in {
+    var termsEvaluated = 0
+    val exception = intercept[IllegalStateException] {
+      sumImageSeries(
+        _ => {
+          termsEvaluated += 1
+          Vector(1.0)
+        },
+        (_, _, _) => false,
+      )
+    }
+    termsEvaluated shouldBe IMAGE_SERIES_MAX_TERMS
+    exception.getMessage shouldBe
+      s"Image series did not converge after $IMAGE_SERIES_MAX_TERMS terms."
   }
 
   "stop as soon as the convergence predicate returns true" in {
@@ -102,6 +110,18 @@ class SoilImageSeriesSpec extends UnitSpec {
       1,
       Vector(1e-13, 1e-9),
       Vector(1.0, 1.0),
+    ) shouldBe false
+  }
+  "report convergence for a series with a zero running sum" in {
+    isImageSeriesConverged(
+      1,
+      Vector(0.0),
+      Vector(0.0),
+    ) shouldBe true
+    isImageSeriesConverged(
+      1,
+      Vector(1.0),
+      Vector(0.0),
     ) shouldBe false
   }
 }
