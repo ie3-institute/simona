@@ -7,6 +7,12 @@
 package edu.ie3.simona.model.grid.ampacity
 
 import com.typesafe.scalalogging.LazyLogging
+import edu.ie3.simona.model.grid.ampacity.SoilImageSeries.{
+  IMAGE_SERIES_CONVERGENCE_TOLERANCE,
+  calcImageSeriesCoefficients,
+  isImageSeriesConverged,
+  sumImageSeries,
+}
 import edu.ie3.simona.model.grid.ampacity.SoilBoundaryReflection.calcBoundaryReflectionFactor
 import edu.ie3.util.quantities.thermal.{KelvinMetersPerWatt, ThermalResistivity}
 
@@ -21,8 +27,6 @@ import scala.math.*
 object SoilThermalResistanceCableGroup extends LazyLogging {
 
   private val FOUR_PI: Double = 4 * Pi
-  private val IMAGE_SERIES_MAX_TERMS: Int = 1000
-  private val IMAGE_SERIES_CONVERGENCE_TOLERANCE: Double = 1e-12
 
   /** Calculates the mutual external thermal resistance T4 of two cables, j and
     * k, buried in a flat formation in medium I at a plane vertical boundary to
@@ -122,48 +126,37 @@ object SoilThermalResistanceCableGroup extends LazyLogging {
       logger.error(message)
       throw new IllegalArgumentException(message)
     }
-    val rho1 = soilResistivity.toKelvinMetersPerWatt
-    val rho2 = layerResistivity.toKelvinMetersPerWatt
-    val m1 =
-      calcBoundaryReflectionFactor(soilResistivity, layerResistivity)
-    val m2 = -m1
-    val n1 = 2 * rho1 / (rho1 + rho2)
-    val n2 = 2 * rho2 / (rho1 + rho2)
-    val p = m2 * n1 * n2
-    val q = m2 * m2
+    val coefficients =
+      calcImageSeriesCoefficients(soilResistivity, layerResistivity)
 
     val s2 = s * s
     val uniformFactor = log(1.0 / s2)
-    val imageFactor = m1 * log(1.0 / (4.0 * a * a + s2))
+    val imageFactor =
+      coefficients.m1 * log(1.0 / (4.0 * a * a + s2))
 
-    if abs(m1) < 1e-15 then {
+    if abs(coefficients.m1) < 1e-15 then {
       val d2 = (2.0 * a + 2.0 * t) * (2.0 * a + 2.0 * t) + s2
       return (soilResistivity / FOUR_PI) * (uniformFactor + imageFactor - log(
         1.0 / d2
       ))
     }
 
-    var sum1 = 0.0
-    var sum2 = 0.0
-    var qi = 1.0
-    var i = 1
-    while i <= IMAGE_SERIES_MAX_TERMS do {
-      val d1 = 2.0 * a + 4.0 * i * t
-      val term1 = qi * log(1.0 / (d1 * d1 + s2))
-      val d2 = 2.0 * a + (4.0 * i - 2.0) * t
-      val term2 = qi * log(1.0 / (d2 * d2 + s2))
-      sum1 += term1
-      sum2 += term2
-      // TODO DF CHECK THIS / Understand this
-      if abs(term1) < IMAGE_SERIES_CONVERGENCE_TOLERANCE * abs(sum1) &&
-        abs(term2) < IMAGE_SERIES_CONVERGENCE_TOLERANCE * abs(sum2)
-      then i = IMAGE_SERIES_MAX_TERMS + 1
-      else
-        qi *= q
-        i += 1
-    }
+    val seriesSums = sumImageSeries(
+      i => {
+        val qi = pow(coefficients.q, i - 1)
+        val d1 = 2.0 * a + 4.0 * i * t
+        val d2 = 2.0 * a + (4.0 * i - 2.0) * t
+        Vector(
+          qi * log(1.0 / (d1 * d1 + s2)),
+          qi * log(1.0 / (d2 * d2 + s2)),
+        )
+      },
+      isImageSeriesConverged,
+    )
     val geometricFactor =
-      uniformFactor + imageFactor + p * sum1 - n1 * n2 * sum2
+      uniformFactor + imageFactor + coefficients.p * seriesSums(
+        0
+      ) - coefficients.n1 * coefficients.n2 * seriesSums(1)
     (soilResistivity / FOUR_PI) * geometricFactor
   }
 
@@ -238,41 +231,36 @@ object SoilThermalResistanceCableGroup extends LazyLogging {
     val term1 = log((4.0 * h * h + sSquared) / sSquared)
     if abs(m) < 1e-15 then return (soilResistivity / FOUR_PI) * term1
 
-    var s2sum = 0.0
-    var s3sum = 0.0
-    var s4sum = 0.0
-    var s5sum = 0.0
-    var i = 1
-    while i <= IMAGE_SERIES_MAX_TERMS do {
-      val num2 = (4.0 * i - 2.0) * (a + h)
-      val den2 = (4.0 * i - 2.0) * a + 4.0 * (i - 1) * h
-      val t2 = pow(m, 2 * i - 1) * log(
-        (num2 * num2 + sSquared) / (den2 * den2 + sSquared)
-      )
-      val den3 = (4.0 * i - 2.0) * a + 4.0 * i * h
-      val t3 = pow(m, 2 * i - 1) * log(
-        (num2 * num2 + sSquared) / (den3 * den3 + sSquared)
-      )
-      val num4 = 4.0 * i * a + (4.0 * i - 2.0) * h
-      val den4 = 4.0 * i * (a + h)
-      val t4 = pow(q, i) * log(
-        (num4 * num4 + sSquared) / (den4 * den4 + sSquared)
-      )
-      val num5 = 4.0 * i * a + (4.0 * i + 2.0) * h
-      val t5 = pow(q, i) * log(
-        (num5 * num5 + sSquared) / (den4 * den4 + sSquared)
-      )
-      s2sum += t2
-      s3sum += t3
-      s4sum += t4
-      s5sum += t5
-      if max(
+    val seriesSums = sumImageSeries(
+      i => {
+        val num2 = (4.0 * i - 2.0) * (a + h)
+        val den2 = (4.0 * i - 2.0) * a + 4.0 * (i - 1) * h
+        val t2 = pow(m, 2 * i - 1) * log(
+          (num2 * num2 + sSquared) / (den2 * den2 + sSquared)
+        )
+        val den3 = (4.0 * i - 2.0) * a + 4.0 * i * h
+        val t3 = pow(m, 2 * i - 1) * log(
+          (num2 * num2 + sSquared) / (den3 * den3 + sSquared)
+        )
+        val num4 = 4.0 * i * a + (4.0 * i - 2.0) * h
+        val den4 = 4.0 * i * (a + h)
+        val t4 = pow(q, i) * log(
+          (num4 * num4 + sSquared) / (den4 * den4 + sSquared)
+        )
+        val num5 = 4.0 * i * a + (4.0 * i + 2.0) * h
+        val t5 = pow(q, i) * log(
+          (num5 * num5 + sSquared) / (den4 * den4 + sSquared)
+        )
+        Vector(t2, t3, t4, t5)
+      },
+      (i, _, _) =>
+        max(
           abs(pow(m, 2 * i - 1)),
           abs(pow(q, i)),
-        ) < IMAGE_SERIES_CONVERGENCE_TOLERANCE
-      then i = IMAGE_SERIES_MAX_TERMS + 1
-      else i += 1
-    }
-    (soilResistivity / FOUR_PI) * (term1 + s2sum + s3sum + s4sum + s5sum)
+        ) < IMAGE_SERIES_CONVERGENCE_TOLERANCE,
+    )
+    (soilResistivity / FOUR_PI) * (
+      term1 + seriesSums(0) + seriesSums(1) + seriesSums(2) + seriesSums(3)
+    )
   }
 }

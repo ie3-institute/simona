@@ -5,7 +5,11 @@
  */
 
 package edu.ie3.simona.model.grid.ampacity
-import edu.ie3.simona.model.grid.ampacity.SoilThermalResistanceCalculations.calcGeometricFactor
+import edu.ie3.simona.model.grid.ampacity.SoilImageSeries.{
+  calcImageSeriesCoefficients,
+  isImageSeriesConverged,
+  sumImageSeries,
+}
 import edu.ie3.simona.model.grid.ampacity.SoilBoundaryReflection.calcBoundaryReflectionFactor
 import edu.ie3.util.quantities.thermal.ThermalResistivity
 import squants.space.Length
@@ -18,8 +22,6 @@ import scala.math.*
   */
 object SoilThermalResistanceSingleCable {
   private val TWO_PI: Double = 2 * Pi
-  private val IMAGE_SERIES_MAX_TERMS: Int = 1000
-  private val IMAGE_SERIES_CONVERGENCE_TOLERANCE: Double = 1e-12
 
   /** Calculates the self external thermal resistance T4 of a single cable
     * buried beneath a horizontal layer of medium II on top of the uniform
@@ -60,33 +62,24 @@ object SoilThermalResistanceSingleCable {
       )
     }
     val rs = cableDiameter.toMeters / 2
-    val rho1 = soilResistivity.toKelvinMetersPerWatt
-    val rho2 = layerResistivity.toKelvinMetersPerWatt
-    val m1 =
-      calcBoundaryReflectionFactor(soilResistivity, layerResistivity)
-    val m2 = -m1
-    val n1 = 2 * rho1 / (rho1 + rho2)
-    val n2 = 2 * rho2 / (rho1 + rho2)
-    val p = m2 * n1 * n2
-    val q = m2 * m2
-    var s1 = 0.0
-    var s2 = 0.0
-    var qi = 1.0
-    var i = 1
-    while i <= IMAGE_SERIES_MAX_TERMS do {
-      val term1 = qi * log(1.0 / (2.0 * (a + 2.0 * i * t)))
-      val term2 = qi * log(1.0 / (2.0 * (a + (2.0 * i - 1.0) * t)))
-      s1 += term1
-      s2 += term2
-      if abs(term1) < IMAGE_SERIES_CONVERGENCE_TOLERANCE * abs(s1) &&
-        abs(term2) < IMAGE_SERIES_CONVERGENCE_TOLERANCE * abs(s2)
-      then i = IMAGE_SERIES_MAX_TERMS + 1
-      else
-        qi *= q
-        i += 1
-    }
+    val coefficients =
+      calcImageSeriesCoefficients(soilResistivity, layerResistivity)
+    val seriesSums = sumImageSeries(
+      i => {
+        val qi = pow(coefficients.q, i - 1)
+        Vector(
+          qi * log(1.0 / (2.0 * (a + 2.0 * i * t))),
+          qi * log(1.0 / (2.0 * (a + (2.0 * i - 1.0) * t))),
+        )
+      },
+      isImageSeriesConverged,
+    )
     val geometricFactor =
-      log(1.0 / rs) + m1 * log(1.0 / (2.0 * a)) + p * s1 - n1 * n2 * s2
+      log(1.0 / rs) + coefficients.m1 * log(
+        1.0 / (2.0 * a)
+      ) + coefficients.p * seriesSums(
+        0
+      ) - coefficients.n1 * coefficients.n2 * seriesSums(1)
     (soilResistivity / TWO_PI) * geometricFactor
   }
 
@@ -134,27 +127,24 @@ object SoilThermalResistanceSingleCable {
     val m =
       calcBoundaryReflectionFactor(soilResistivity, layerResistivity)
     val q = m * m
-    var s = 0.0
-    var i = 1
-    var converged = false
-    while i <= IMAGE_SERIES_MAX_TERMS && !converged do {
-      val t1 = pow(m, 2 * i - 1) * log(
-        (
-          (i - 0.5) * (a + h)
-        ) / ((i - 0.5) * a + (i - 1) * h)
-      )
-      val t2 = pow(m, 2 * i - 1) * log(
-        (
-          (i - 0.5) * (a + h)
-        ) / ((i - 0.5) * a + i * h)
-      )
-      val t3 = pow(q, i) * log((i * a + (i - 0.5) * h) / (i * (a + h)))
-      val t4 = pow(q, i) * log((i * a + (i + 0.5) * h) / (i * (a + h)))
-      val term = t1 + t2 + t3 + t4
-      s += term
-      converged = abs(term) < IMAGE_SERIES_CONVERGENCE_TOLERANCE * abs(s)
-      i += 1
-    }
+    val s = sumImageSeries(
+      i => {
+        val t1 = pow(m, 2 * i - 1) * log(
+          (
+            (i - 0.5) * (a + h)
+          ) / ((i - 0.5) * a + (i - 1) * h)
+        )
+        val t2 = pow(m, 2 * i - 1) * log(
+          (
+            (i - 0.5) * (a + h)
+          ) / ((i - 0.5) * a + i * h)
+        )
+        val t3 = pow(q, i) * log((i * a + (i - 0.5) * h) / (i * (a + h)))
+        val t4 = pow(q, i) * log((i * a + (i + 0.5) * h) / (i * (a + h)))
+        Vector(t1 + t2 + t3 + t4)
+      },
+      isImageSeriesConverged,
+    ).head
     val geometricFactor = log(2 * h / rs) + s
     (soilResistivity / TWO_PI) * geometricFactor
   }
