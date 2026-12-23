@@ -108,14 +108,16 @@ and diameter must use the same length unit.
 For three single-core cables in flat formation with spacing, the middle cable
 (B) is treated as the hottest cable. Its resistance includes its own Kennelly
 term and thermal contributions from the leading (A) and lagging (C) cables:
+
 $$
 T_{4,B} = \frac{\rho}{2\pi}\left[
 \ln\left(u + \sqrt{u^2 - 1}\right)
 + \left(\frac{W_A+W_C}{W_B}\right)
-\ln\left(\frac{\sqrt{s^2+4h^2}}{s}\right)
-\right],
-\qquad u = \frac{2h}{d_B},
-$$
+  \ln\left(\frac{\sqrt{s^2+4h^2}}{s}\right)
+  \right],
+  \qquad u = \frac{2h}{d_B},
+  $$
+
 where $s$ is the spacing between cable axes and $W_A$, $W_B$, and $W_C$ are
 their losses per unit length. Touching flat formation uses the approximation
 $T_4 = \rho[0.475\ln(2u)-0.346]$, with $u=2h/d_B$. It is considered valid
