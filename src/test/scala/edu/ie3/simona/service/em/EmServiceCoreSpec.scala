@@ -8,7 +8,12 @@ package edu.ie3.simona.service.em
 
 import edu.ie3.simona.agent.em.EmAgent
 import edu.ie3.simona.api.data.connection.ExtEmDataConnection.EmMode
-import edu.ie3.simona.api.data.model.em.{FlexOptionRequest, SetPoint}
+import edu.ie3.simona.api.data.model.em.{
+  EmCommunicationMessage,
+  FlexOptionRequest,
+  SetPoint,
+  PowerLimitFlexOptions as ExtPowerLimitFlexOptions,
+}
 import edu.ie3.simona.api.ontology.em.ProvideEmData
 import edu.ie3.simona.ontology.messages.SchedulerMessage
 import edu.ie3.simona.ontology.messages.ServiceMessage.EmServiceRegistration
@@ -16,6 +21,7 @@ import edu.ie3.simona.ontology.messages.flex.FlexibilityMessage.{
   FlexActivation,
   IssueFlexControl,
   IssueNoControl,
+  IssuePowerControl,
   ProvideFlexOptions,
 }
 import edu.ie3.simona.ontology.messages.flex.{
@@ -161,6 +167,40 @@ class EmServiceCoreSpec extends ScalaTestWithActorTestKit with UnitSpec {
       updatedCore.setPointOption shouldBe None
     }
 
+    "handle flex option request in case of communication correctly" in {
+      val emAgent = TestProbe[EmAgent.Message]("emAgent")
+      val emUuid = UUID.randomUUID()
+
+      val core = EmServiceCore(EmMode.EM_COMMUNICATION, scheduler.ref)
+        .handleRegistration(
+          EmServiceRegistration(emAgent.ref, emUuid, None, None)
+        )
+
+      val flexRequests = new ProvideEmData(
+        0L,
+        Map(emUuid -> new FlexOptionRequest(emUuid, true)).asJava,
+        Map.empty.asJava,
+        Map.empty.asJava,
+      )
+
+      val (updatedCore, msgToExt) = core.handleExtMessage(0L, flexRequests)
+
+      // the agent should receive a flex option request
+      emAgent.expectMessage(FlexActivation(0L, true))
+
+      // we should have no message for the external simulation
+      msgToExt shouldBe None
+
+      // check updated state of the core
+      updatedCore.uuidToAgent shouldBe Map(emUuid -> emAgent.ref)
+      updatedCore.emDataStore shouldBe ReceiveMultiDataMap(Set(emUuid))
+      updatedCore.completions shouldBe ReceiveDataMap(Set(emUuid))
+      updatedCore.uuidToInferior shouldBe Map.empty
+      updatedCore.sendDataToExt shouldBe false
+      updatedCore.canHandleSetPoints shouldBe false
+      updatedCore.setPointOption shouldBe None
+    }
+
     "handle em set point provision" in {
       val emAgent = TestProbe[EmAgent.Message]("emAgent")
       val emUuid = UUID.randomUUID()
@@ -234,6 +274,44 @@ class EmServiceCoreSpec extends ScalaTestWithActorTestKit with UnitSpec {
       coreAfterFlexOptionProvision.setPointOption shouldBe None // empty, since we handled the data
     }
 
+    "handle em set point provision in case of communication correctly" in {
+      val emAgent = TestProbe[EmAgent.Message]("emAgent")
+      val emUuid = UUID.randomUUID()
+
+      val core = EmServiceCore(EmMode.EM_COMMUNICATION, scheduler.ref)
+        .handleRegistration(
+          EmServiceRegistration(emAgent.ref, emUuid, None, None)
+        )
+
+      val setPoints =
+        Map(emUuid -> new SetPoint.AggregatedSetPoint(emUuid, 5.asKiloWatt))
+
+      val setPointData = new ProvideEmData(
+        0L,
+        Map.empty.asJava,
+        Map.empty.asJava,
+        setPoints.asJava,
+      )
+
+      val (updatedCore, msgToExt) = core.handleExtMessage(0L, setPointData)
+
+      // the agent should receive a flex option request
+      // since the agent cannot handle the set point currently
+      emAgent.expectMessage(IssuePowerControl(0L, Kilowatts(5.0)))
+
+      // we should have no message for the external simulation
+      msgToExt shouldBe None
+
+      // check updated state of the core
+      updatedCore.uuidToAgent shouldBe Map(emUuid -> emAgent.ref)
+      updatedCore.emDataStore shouldBe ReceiveMultiDataMap(Set.empty)
+      updatedCore.completions shouldBe ReceiveDataMap(Set(emUuid))
+      updatedCore.uuidToInferior shouldBe Map.empty
+      updatedCore.sendDataToExt shouldBe false // since we didn't receive a flex option request
+      updatedCore.canHandleSetPoints shouldBe false
+      updatedCore.setPointOption shouldBe None
+    }
+
     "handle flex requests correctly" in {
       val emAgent = TestProbe[EmAgent.Message]("emAgent")
       val emUuid = UUID.randomUUID()
@@ -257,6 +335,119 @@ class EmServiceCoreSpec extends ScalaTestWithActorTestKit with UnitSpec {
       emAgent.expectMessage(msg)
     }
 
+    "handle communication with flex request message correctly" in {
+      val emAgent = TestProbe[EmAgent.Message]("emAgent")
+      val emUuid = UUID.randomUUID()
+      val sender = UUID.randomUUID()
+      val msgId = UUID.randomUUID()
+
+      val core = EmServiceCore(EmMode.EM_COMMUNICATION, scheduler.ref)
+        .handleRegistration(
+          EmServiceRegistration(emAgent.ref, emUuid)
+        )
+      core.openMsg.add(msgId)
+
+      val mapping = core.handleCommunicationMessage(
+        0L,
+        Seq(
+          new EmCommunicationMessage(
+            emUuid,
+            sender,
+            msgId,
+            new FlexOptionRequest(emUuid),
+          )
+        ),
+      )
+
+      // the mapping should contain no data
+      mapping shouldBe Map(emUuid -> 1)
+
+      // the message id should be removed
+      core.openMsg.isEmpty shouldBe true
+
+      // the core sends the message to the em agent
+      emAgent.expectMessage(FlexActivation(0L, true))
+    }
+
+    "handle communication with flex option message correctly" in {
+      val emAgent = TestProbe[EmAgent.Message]("emAgent")
+      val emUuid = UUID.randomUUID()
+      val sender = UUID.randomUUID()
+      val msgId = UUID.randomUUID()
+
+      val core = EmServiceCore(EmMode.EM_COMMUNICATION, scheduler.ref)
+        .handleRegistration(
+          EmServiceRegistration(emAgent.ref, emUuid)
+        )
+      core.openMsg.add(msgId)
+
+      val mapping = core.handleCommunicationMessage(
+        0L,
+        Seq(
+          new EmCommunicationMessage(
+            emUuid,
+            sender,
+            msgId,
+            new ExtPowerLimitFlexOptions(
+              emUuid,
+              sender,
+              0.asKiloWatt,
+              (-5).asKiloWatt,
+              5.asKiloWatt,
+            ),
+          )
+        ),
+      )
+
+      // the mapping should contain no data
+      mapping shouldBe Map(emUuid -> 1)
+
+      // the message id should be removed
+      core.openMsg.isEmpty shouldBe true
+
+      // the core sends the message to the em agent
+      emAgent.expectMessage(
+        ProvideFlexOptions(
+          sender,
+          PowerLimitFlexOptions(Kilowatts(0d), Kilowatts(-5d), Kilowatts(5d)),
+        )
+      )
+    }
+
+    "handle communication with set point message correctly" in {
+      val emAgent = TestProbe[EmAgent.Message]("emAgent")
+      val emUuid = UUID.randomUUID()
+      val sender = UUID.randomUUID()
+      val msgId = UUID.randomUUID()
+
+      val core = EmServiceCore(EmMode.EM_COMMUNICATION, scheduler.ref)
+        .handleRegistration(
+          EmServiceRegistration(emAgent.ref, emUuid)
+        )
+      core.openMsg.add(msgId)
+
+      val mapping = core.handleCommunicationMessage(
+        0L,
+        Seq(
+          new EmCommunicationMessage(
+            emUuid,
+            sender,
+            msgId,
+            new SetPoint.AggregatedSetPoint(emUuid, 2.asKiloWatt),
+          )
+        ),
+      )
+
+      // the mapping should contain no data
+      mapping shouldBe Map(emUuid -> 0)
+
+      // the message id should be removed
+      core.openMsg.isEmpty shouldBe true
+
+      // the core sends the message to the em agent
+      emAgent.expectMessage(IssuePowerControl(0L, Kilowatts(2d)))
+    }
+
     "An EmAgentState" should {
       "report and reset its state correctly" in {
         val state = EmServiceCore.EmAgentState()
@@ -265,8 +456,6 @@ class EmServiceCoreSpec extends ScalaTestWithActorTestKit with UnitSpec {
         state.isActivated shouldBe false
         state.isWaitingForInternal shouldBe false
         state.isWaitingForExtern shouldBe false
-        state.isWaitingForSetPoint shouldBe false
-        state.isWaitingForRelease shouldBe false
         state.sentDisaggregated shouldBe false
 
         state.setReceivedRequest(true)
@@ -274,7 +463,6 @@ class EmServiceCoreSpec extends ScalaTestWithActorTestKit with UnitSpec {
         state.isWaitingForActivation shouldBe false
         state.isActivated shouldBe true
         state.isWaitingForInternal shouldBe true
-        state.isWaitingForSetPoint shouldBe true
         state.sentDisaggregated shouldBe true
 
         state.setWaitingForInternal(false)
@@ -282,16 +470,11 @@ class EmServiceCoreSpec extends ScalaTestWithActorTestKit with UnitSpec {
         state.isWaitingForExtern shouldBe true
 
         state.setReceivedSetPoint()
-        state.isWaitingForSetPoint shouldBe false
         state.isWaitingForInternal shouldBe true
         state.isWaitingForExtern shouldBe false
 
-        state.setWaitingForRelease()
-        state.isWaitingForRelease shouldBe true
-
         state.setReceivedRelease()
         state.isActivated shouldBe true
-        state.isWaitingForRelease shouldBe false
         state.isWaitingForInternal shouldBe false
 
         state.clear()
@@ -300,8 +483,6 @@ class EmServiceCoreSpec extends ScalaTestWithActorTestKit with UnitSpec {
         state.isActivated shouldBe false
         state.isWaitingForInternal shouldBe false
         state.isWaitingForExtern shouldBe false
-        state.isWaitingForSetPoint shouldBe false
-        state.isWaitingForRelease shouldBe false
         state.sentDisaggregated shouldBe false
       }
 
@@ -329,11 +510,11 @@ class EmServiceCoreSpec extends ScalaTestWithActorTestKit with UnitSpec {
         state.addSendRequest(third)
         state.addSendRequest(fourth)
 
-        state.handleReceivedFlexOptions(Seq(third))
+        state.handleReceivedFlexOption(third)
         state.getAwaited shouldBe Set(fourth)
         state.isWaitingForInternal shouldBe false
 
-        state.handleReceivedFlexOptions(Seq(fourth))
+        state.handleReceivedFlexOption(fourth)
         state.getAwaited shouldBe Set.empty
         state.isWaitingForInternal shouldBe true
       }
