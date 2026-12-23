@@ -1,0 +1,150 @@
+/*
+ * © 2026. TU Dortmund University,
+ * Institute of Energy Systems, Energy Efficiency and Energy Economics,
+ * Research group Distribution grid planning and operation
+ */
+
+package edu.ie3.simona.model.grid.ampacity
+import edu.ie3.simona.model.grid.ampacity.SoilBoundaryReflection.calcBoundaryReflectionFactor
+import edu.ie3.simona.model.grid.ampacity.SoilImageSeries.{
+  calcImageSeriesCoefficients,
+  isImageSeriesConverged,
+  sumImageSeries,
+}
+import edu.ie3.util.quantities.thermal.ThermalResistivity
+import squants.space.Length
+
+import scala.math.*
+
+/** Soil thermal resistance calculations for a single cable in non-uniform soil,
+  * based on the image-source method. Reference: Slaninka and Morgan, "External
+  * thermal resistance of power cable in non-uniform soil", IEE Proceedings A,
+  * 139(3) (1992).
+  */
+object SoilThermalResistanceSingleCable {
+  private val TWO_PI: Double = 2 * Pi
+
+  /** Calculates the self external thermal resistance T4 of a single cable
+    * buried beneath a horizontal layer of medium II on top of the uniform
+    * medium I, using the image-source method. Reference: Slaninka and Morgan,
+    * "External thermal resistance of power cable in non-uniform soil", IEE
+    * Proceedings A, 139(3) (1992), Fig. 3a, eqn. (10). For equal resistivities
+    * the method reduces exactly to
+    * [[SoilThermalResistanceCalculations.calcThermalResistanceToSoilSingleCable]].
+    *
+    * @param soilResistivity
+    *   The thermal resistivity of the uniform medium I in which the cable is
+    *   buried.
+    * @param layerResistivity
+    *   The thermal resistivity of the top layer of medium II.
+    * @param depthCable
+    *   The laying depth of the cable, negative below the ground surface.
+    * @param cableDiameter
+    *   The outer diameter of the cable.
+    * @param layerThickness
+    *   The thickness of the top layer.
+    * @return
+    *   The external thermal resistance between cable and soil in Kelvin * Meter
+    *   / Watt per unit cable length.
+    */
+  def calcThermalResistanceToSoilHorizontalLayerBeneath(
+      soilResistivity: ThermalResistivity,
+      layerResistivity: ThermalResistivity,
+      depthCable: Length,
+      cableDiameter: Length,
+      layerThickness: Length,
+  ): ThermalResistivity = {
+    val depth = -depthCable.toMeters
+    val t = layerThickness.toMeters
+    val a = depth - t
+    if a <= 0 then {
+      throw new IllegalArgumentException(
+        s"The cable must be below the layer interface (depth > layerThickness), but depth was $depth m and layerThickness was $t m."
+      )
+    }
+    val rs = cableDiameter.toMeters / 2
+    val coefficients =
+      calcImageSeriesCoefficients(soilResistivity, layerResistivity)
+    val seriesSums = sumImageSeries(
+      i => {
+        val qi = pow(coefficients.q, i - 1)
+        Vector(
+          qi * log(1.0 / (2.0 * (a + 2.0 * i * t))),
+          qi * log(1.0 / (2.0 * (a + (2.0 * i - 1.0) * t))),
+        )
+      },
+      isImageSeriesConverged,
+    )
+    val geometricFactor =
+      log(1.0 / rs) + coefficients.m1 * log(
+        1.0 / (2.0 * a)
+      ) + coefficients.p * seriesSums(
+        0
+      ) - coefficients.n1 * coefficients.n2 * seriesSums(1)
+    (soilResistivity / TWO_PI) * geometricFactor
+  }
+
+  /** Calculates the self external thermal resistance T4 of a single cable
+    * buried within a horizontal layer of medium I (thickness a + h) on top of
+    * medium II, using the image-source method. Reference: Slaninka and Morgan,
+    * "External thermal resistance of power cable in non-uniform soil", IEE
+    * Proceedings A, 139(3) (1992), Fig. 4a, eqn. (12). For equal resistivities
+    * the method reduces exactly to
+    * [[SoilThermalResistanceCalculations.calcThermalResistanceToSoilSingleCable]].
+    *
+    * @param soilResistivity
+    *   The thermal resistivity of the layer (medium I) in which the cable is
+    *   buried.
+    * @param layerResistivity
+    *   The thermal resistivity of the medium II below the layer.
+    * @param distanceToLowerBoundary
+    *   The vertical distance from the cable axis to the lower boundary of the
+    *   layer (with medium II).
+    * @param distanceToSurface
+    *   The vertical distance from the cable axis to the ground surface.
+    * @param cableDiameter
+    *   The outer diameter of the cable.
+    * @return
+    *   The external thermal resistance between cable and soil in Kelvin * Meter
+    *   / Watt per unit cable length.
+    */
+  def calcThermalResistanceToSoilHorizontalLayerWithin(
+      soilResistivity: ThermalResistivity,
+      layerResistivity: ThermalResistivity,
+      distanceToLowerBoundary: Length,
+      distanceToSurface: Length,
+      cableDiameter: Length,
+  ): ThermalResistivity = {
+    val a = distanceToLowerBoundary.toMeters
+    val h = distanceToSurface.toMeters
+    if a <= 0 || h <= 0 then {
+      throw new IllegalArgumentException(
+        s"The distances to the lower boundary and the surface must be positive, but were $distanceToLowerBoundary and $distanceToSurface."
+      )
+    }
+    val rs = cableDiameter.toMeters / 2
+    val m =
+      calcBoundaryReflectionFactor(soilResistivity, layerResistivity)
+    val q = m * m
+    val s = sumImageSeries(
+      i => {
+        val t1 = pow(m, 2 * i - 1) * log(
+          (
+            (i - 0.5) * (a + h)
+          ) / ((i - 0.5) * a + (i - 1) * h)
+        )
+        val t2 = pow(m, 2 * i - 1) * log(
+          (
+            (i - 0.5) * (a + h)
+          ) / ((i - 0.5) * a + i * h)
+        )
+        val t3 = pow(q, i) * log((i * a + (i - 0.5) * h) / (i * (a + h)))
+        val t4 = pow(q, i) * log((i * a + (i + 0.5) * h) / (i * (a + h)))
+        Vector(t1 + t2 + t3 + t4)
+      },
+      isImageSeriesConverged,
+    ).head
+    val geometricFactor = log(2 * h / rs) + s
+    (soilResistivity / TWO_PI) * geometricFactor
+  }
+}

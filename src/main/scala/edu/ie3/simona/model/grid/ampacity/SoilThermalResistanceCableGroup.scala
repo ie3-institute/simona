@@ -1,0 +1,196 @@
+/*
+ * © 2026. TU Dortmund University,
+ * Institute of Energy Systems, Energy Efficiency and Energy Economics,
+ * Research group Distribution grid planning and operation
+ */
+
+package edu.ie3.simona.model.grid.ampacity
+
+import edu.ie3.simona.model.grid.ampacity.SoilBoundaryReflection.calcBoundaryReflectionFactor
+import edu.ie3.simona.model.grid.ampacity.SoilImageSeries.{
+  IMAGE_SERIES_CONVERGENCE_TOLERANCE,
+  calcImageSeriesCoefficients,
+  isImageSeriesConverged,
+  sumImageSeries,
+}
+import edu.ie3.util.quantities.thermal.ThermalResistivity
+import squants.space.Length
+
+import scala.math.*
+
+/** Soil thermal resistance calculations for a group of cables in non-uniform
+  * soil, based on the image-source method. Reference: Morgan and Slaninka, "The
+  * external thermal resistance of power cables in a group buried in non-uniform
+  * soil", Electric Power Systems Research, 29(1) (1994).
+  */
+object SoilThermalResistanceCableGroup {
+
+  private val FOUR_PI: Double = 4 * Pi
+
+  /** Calculates the mutual external thermal resistance T4 of two cables, j and
+    * k, buried in a flat formation in medium I beneath a horizontal layer of
+    * medium II, using the image-source method. Reference: Morgan and Slaninka,
+    * "The external thermal resistance of power cables in a group buried in
+    * non-uniform soil", Electric Power Systems Research, 29(1) (1994), eqn.
+    * (8). For equal resistivities the method reduces to the Kennelly mutual
+    * formula for a uniform medium with a symmetry plane at the surface.
+    * @param soilResistivity
+    *   The thermal resistivity of medium I in which the cables are buried.
+    * @param layerResistivity
+    *   The thermal resistivity of the top layer of medium II.
+    * @param distanceToSurface
+    *   The vertical distance from the cable axis to the ground surface (h).
+    * @param axialSpacing
+    *   The axial distance between the two cables (s).
+    * @param distanceToBoundary
+    *   The vertical distance from the cable axis to the layer interface (a).
+    * @param layerThickness
+    *   The thickness of the top layer (t).
+    * @return
+    *   The mutual external thermal resistance in Kelvin * Meter / Watt per unit
+    *   cable length.
+    */
+  def calcThermalResistanceMutualHorizontalLayerBeneath(
+      soilResistivity: ThermalResistivity,
+      layerResistivity: ThermalResistivity,
+      distanceToSurface: Length,
+      axialSpacing: Length,
+      distanceToBoundary: Length,
+      layerThickness: Length,
+  ): ThermalResistivity = {
+    val h = distanceToSurface.toMeters
+    val s = axialSpacing.toMeters
+    val a = distanceToBoundary.toMeters
+    val t = layerThickness.toMeters
+    if h <= 0 || s <= 0 || a <= 0 || t <= 0 then {
+      throw new IllegalArgumentException(
+        s"All distances must be positive, but were h=$h m, s=$s m, a=$a m, t=$t m."
+      )
+    }
+    val coefficients =
+      calcImageSeriesCoefficients(soilResistivity, layerResistivity)
+
+    val s2 = s * s
+    val uniformFactor = log(1.0 / s2)
+    val imageFactor =
+      coefficients.m1 * log(1.0 / (4.0 * a * a + s2))
+
+    val seriesSums = sumImageSeries(
+      i => {
+        val qi = pow(coefficients.q, i - 1)
+        val d1 = 2.0 * a + 4.0 * i * t
+        val d2 = 2.0 * a + (4.0 * i - 2.0) * t
+        Vector(
+          qi * log(1.0 / (d1 * d1 + s2)),
+          qi * log(1.0 / (d2 * d2 + s2)),
+        )
+      },
+      isImageSeriesConverged,
+    )
+    val geometricFactor =
+      uniformFactor + imageFactor + coefficients.p * seriesSums(
+        0
+      ) - coefficients.n1 * coefficients.n2 * seriesSums(1)
+    (soilResistivity / FOUR_PI) * geometricFactor
+  }
+
+  /** Calculates the mutual external thermal resistance T4 of two cables, j and
+    * k, buried within a horizontal layer of medium I (thickness a + h) on top
+    * of the semi-infinite medium II, using the image-source method.
+    *
+    * Reference: Morgan and Slaninka, "The external thermal resistance of power
+    * cables in a group buried in non-uniform soil", Electric Power Systems
+    * Research, 29(1) (1994), Fig. 4, eqn. (12), and its general derivation in
+    * the Appendix (eqn. A1).
+    *
+    * NOTE on a typographical error in the source: the published eqn. (12)
+    * prints the 4th and 5th summation terms as *identical*, both with offset
+    * `(4i - 2)h`. This is a genuine typo. A line source between the two
+    * parallel boundaries produces two image sets at *distinct* offsets. The 5th
+    * term (upper-boundary / surface reflection series) must use `(4i + 2)h`.
+    *
+    * Using the identical `(4i - 2)h` in both terms is non-physical: it doubles
+    * the lower-boundary image set, omits the surface-reflection series, and
+    * makes the computed resistance non-monotonic (it even drops below the
+    * uniform-soil value for large rho2/rho1), violating the maximum principle
+    * for steady heat conduction. The corrected `(4i + 2)h` restores
+    * monotonicity and matches the structure of the 1992 self-resistance formula
+    * (Slaninka and Morgan, IEE Proc. A, 139(3), eqn. 12), where the
+    * corresponding terms carry the distinct offsets `(i - 0.5)h` and `(i +
+    * 0.5)h` (which map to `(4i - 2)h` and `(4i + 2)h` under the mutual 4x
+    * scaling). For equal resistivities (m = q = 0) all image terms vanish and
+    * the result reduces to the Kennelly mutual formula for a uniform medium.
+    *
+    * @param soilResistivity
+    *   The thermal resistivity of the layer medium I in which the cables are
+    *   buried.
+    * @param layerResistivity
+    *   The thermal resistivity of the medium II beneath the layer.
+    * @param distanceToLowerBoundary
+    *   The distance a from the cable axis to the lower interface (medium I /
+    *   II).
+    * @param distanceToSurface
+    *   The distance h from the cable axis to the ground surface.
+    * @param axialSpacing
+    *   The axial distance s between the two cables.
+    * @return
+    *   The mutual external thermal resistance in Kelvin * Meter / Watt per unit
+    *   cable length.
+    */
+  def calcThermalResistanceMutualHorizontalLayerWithin(
+      soilResistivity: ThermalResistivity,
+      layerResistivity: ThermalResistivity,
+      distanceToLowerBoundary: Length,
+      distanceToSurface: Length,
+      axialSpacing: Length,
+  ): ThermalResistivity = {
+    val a = distanceToLowerBoundary.toMeters
+    val h = distanceToSurface.toMeters
+    val s = axialSpacing.toMeters
+    if a <= 0 || h <= 0 || s <= 0 then {
+      throw new IllegalArgumentException(
+        s"All distances must be positive, but were a=$a m, h=$h m, s=$s m."
+      )
+    }
+    val m =
+      calcBoundaryReflectionFactor(soilResistivity, layerResistivity)
+    val q = m * m
+    val sSquared = s * s
+
+    val term1 = log((4.0 * h * h + sSquared) / sSquared)
+    if abs(m) < 1e-15 then return (soilResistivity / FOUR_PI) * term1
+
+    val seriesSums = sumImageSeries(
+      i => {
+        val num2 = (4.0 * i - 2.0) * (a + h)
+        val den2 = (4.0 * i - 2.0) * a + 4.0 * (i - 1) * h
+        val t2 = pow(m, 2 * i - 1) * log(
+          (num2 * num2 + sSquared) / (den2 * den2 + sSquared)
+        )
+        val den3 = (4.0 * i - 2.0) * a + 4.0 * i * h
+        val t3 = pow(m, 2 * i - 1) * log(
+          (num2 * num2 + sSquared) / (den3 * den3 + sSquared)
+        )
+        val num4 = 4.0 * i * a + (4.0 * i - 2.0) * h
+        val den4 = 4.0 * i * (a + h)
+        val t4 = pow(q, i) * log(
+          (num4 * num4 + sSquared) / (den4 * den4 + sSquared)
+        )
+        val num5 =
+          4.0 * i * a + (4.0 * i + 2.0) * h // Corrected from published eqn. (12) which erroneously used (4i - 2)h
+        val t5 = pow(q, i) * log(
+          (num5 * num5 + sSquared) / (den4 * den4 + sSquared)
+        )
+        Vector(t2, t3, t4, t5)
+      },
+      (i, _, _) =>
+        max(
+          abs(pow(m, 2 * i - 1)),
+          abs(pow(q, i)),
+        ) < IMAGE_SERIES_CONVERGENCE_TOLERANCE,
+    )
+    (soilResistivity / FOUR_PI) * (
+      term1 + seriesSums(0) + seriesSums(1) + seriesSums(2) + seriesSums(3)
+    )
+  }
+}
