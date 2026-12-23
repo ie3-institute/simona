@@ -123,8 +123,6 @@ object SoilThermalResistanceSingleCable {
       )
     }
     val rs = cableDiameter.toMeters / 2
-    val rho1 = soilResistivity.toKelvinMetersPerWatt
-    val rho2 = layerResistivity.toKelvinMetersPerWatt
     val m =
       calcBoundaryReflectionFactor(soilResistivity, layerResistivity)
     val q = m * m

@@ -71,7 +71,9 @@ object SoilImageSeries {
     val m2 = -m1
     val n1 = 2 * rho1 / (rho1 + rho2)
     val n2 = 2 * rho2 / (rho1 + rho2)
-    ImageSeriesCoefficients(m1, n1, n2, m2 * n1 * n2, m2 * m2)
+    val p = m2 * n1 * n2
+    val q = m2 * m2
+    ImageSeriesCoefficients(m1, n1, n2, p, q)
   }
 
   /** Iteratively sums the terms of one or more image-source series.

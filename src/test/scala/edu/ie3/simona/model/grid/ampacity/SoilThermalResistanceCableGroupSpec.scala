@@ -22,69 +22,6 @@ class SoilThermalResistanceCableGroupSpec extends UnitSpec {
   implicit val tolerance: Double = 1e-10
   implicit val temperatureTolerance: Temperature = Celsius(1e-3)
 
-  "return the correct mutual thermal resistance for two cables near a vertical boundary" in {
-    val cases = Table(
-      (
-        "boundaryResistivity",
-        "distanceJ",
-        "distanceK",
-        "expectedRes",
-      ),
-      (0.4, 0.02, 0.06, 0.3705763646), // S&M 1994 Table 2, R12
-      (0.4, 0.02, 0.1, 0.2879710588), // S&M 1994 Table 2, R13
-      (0.4, 0.06, 0.1, 0.4175240382), // S&M 1994 Table 2, R23
-      (1.5, 0.02, 0.06, 0.6570747211), // S&M 1994 Table 2, R12
-      (1.5, 0.02, 0.1, 0.5341096710), // S&M 1994 Table 2, R13
-      (1.5, 0.06, 0.1, 0.6351658067), // S&M 1994 Table 2, R23
-      (2.5, 0.02, 0.06, 0.7612559416), // S&M 1994 Table 2, R12
-    )
-    forAll(cases) { (boundaryResistivity, distanceJ, distanceK, expectedRes) =>
-      val soilRes = KelvinMetersPerWatt(1.0)
-      val boundaryRes = KelvinMetersPerWatt(boundaryResistivity)
-      val depth = Meters(-0.7)
-      val distJ = Meters(distanceJ)
-      val distK = Meters(distanceK)
-      val expectedThermalResistance = KelvinMetersPerWatt(expectedRes)
-      val actual = calcThermalResistanceMutualVerticalBoundary(
-        soilRes,
-        boundaryRes,
-        depth,
-        distJ,
-        distK,
-      )
-      actual should approximate(expectedThermalResistance)
-    }
-  }
-
-  "reduce to the homogeneous mutual resistance at a vertical boundary with equal resistivities" in {
-    val soilRes = KelvinMetersPerWatt(1.0)
-    val depth = Meters(-0.7)
-    val distJ = Meters(0.02)
-    val distK = Meters(0.06)
-    val actual = calcThermalResistanceMutualVerticalBoundary(
-      soilRes,
-      soilRes,
-      depth,
-      distJ,
-      distK,
-    )
-    actual should approximate(
-      KelvinMetersPerWatt(0.5659161531)
-    ) // TODO DF check value
-  }
-
-  "throw an exception if both cables of the mutual vertical boundary resistance are at the same distance" in {
-    an[IllegalArgumentException] should be thrownBy {
-      calcThermalResistanceMutualVerticalBoundary(
-        KelvinMetersPerWatt(1.0),
-        KelvinMetersPerWatt(1.5),
-        Meters(-0.7),
-        Meters(0.06),
-        Meters(0.06),
-      )
-    }
-  }
-
   "return the correct mutual thermal resistance for two cables beneath a horizontal layer" in { // TODO DF needs to be reviewed
     val soilRes = KelvinMetersPerWatt(0.7)
     val h = Meters(0.7)

@@ -28,63 +28,6 @@ object SoilThermalResistanceCableGroup {
   private val FOUR_PI: Double = 4 * Pi
 
   /** Calculates the mutual external thermal resistance T4 of two cables, j and
-    * k, buried in a flat formation in medium I at a plane vertical boundary to
-    * medium II, using the image-source method. Reference: Morgan and Slaninka,
-    * "The external thermal resistance of power cables in a group buried in
-    * non-uniform soil", Electric Power Systems Research, 29 (1994), eqns.
-    * (17)-(19). For equal resistivities on both sides of the boundary the
-    * image-source correction vanishes.
-    * @param soilResistivity
-    *   The thermal resistivity of the medium in which the cables are buried
-    *   (medium I).
-    * @param boundaryResistivity
-    *   The thermal resistivity of the adjacent medium (medium II).
-    * @param depthCable
-    *   The laying depth of the cables, negative below the ground surface.
-    * @param distanceCableJToBoundary
-    *   The horizontal distance from cable j to the vertical boundary.
-    * @param distanceCableKToBoundary
-    *   The horizontal distance from cable k to the vertical boundary.
-    * @return
-    *   The mutual external thermal resistance in Kelvin * Meter / Watt per unit
-    *   cable length.
-    */
-  def calcThermalResistanceMutualVerticalBoundary(
-      soilResistivity: ThermalResistivity,
-      boundaryResistivity: ThermalResistivity,
-      depthCable: Length,
-      distanceCableJToBoundary: Length,
-      distanceCableKToBoundary: Length,
-  ): ThermalResistivity = {
-    val distanceJ = distanceCableJToBoundary.toMeters
-    val distanceK = distanceCableKToBoundary.toMeters
-    val depth = -depthCable.toMeters
-    val axialDistance = abs(distanceJ - distanceK)
-    val imageDistance = distanceJ + distanceK
-
-    if distanceJ <= 0 || distanceK <= 0
-    then {
-      throw new IllegalArgumentException(
-        s"The distances to the vertical boundary must be positive, but were $distanceCableJToBoundary and $distanceCableKToBoundary."
-      )
-    }
-    if axialDistance <= 0 then {
-      throw new IllegalArgumentException(
-        s"The two cables must be at different distances from the boundary, but both were at $distanceJ m."
-      )
-    }
-
-    val reflectionFactor =
-      calcBoundaryReflectionFactor(soilResistivity, boundaryResistivity)
-
-    val uniformFactor = // TODO FIXME DF this is right for R12 and R23 but not for R13...
-      log((4 * pow(depth, 2) + pow(axialDistance, 2)) / pow(axialDistance, 2))
-    val imageFactor = // TODO FIXME DF this is right for R12 and R23 but not for R13...
-      log((pow(imageDistance, 2) + 4 * pow(depth, 2)) / pow(imageDistance, 2))
-    (soilResistivity / FOUR_PI) * (uniformFactor + reflectionFactor * imageFactor)
-  }
-
-  /** Calculates the mutual external thermal resistance T4 of two cables, j and
     * k, buried in a flat formation in medium I beneath a horizontal layer of
     * medium II, using the image-source method. Reference: Morgan and Slaninka,
     * "The external thermal resistance of power cables in a group buried in
@@ -131,13 +74,6 @@ object SoilThermalResistanceCableGroup {
     val uniformFactor = log(1.0 / s2)
     val imageFactor =
       coefficients.m1 * log(1.0 / (4.0 * a * a + s2))
-
-    if abs(coefficients.m1) < 1e-15 then {
-      val d2 = (2.0 * a + 2.0 * t) * (2.0 * a + 2.0 * t) + s2
-      return (soilResistivity / FOUR_PI) * (uniformFactor + imageFactor - log(
-        1.0 / d2
-      ))
-    }
 
     val seriesSums = sumImageSeries(
       i => {
@@ -218,8 +154,6 @@ object SoilThermalResistanceCableGroup {
         s"All distances must be positive, but were a=$a m, h=$h m, s=$s m."
       )
     }
-    val rho1 = soilResistivity.toKelvinMetersPerWatt
-    val rho2 = layerResistivity.toKelvinMetersPerWatt
     val m =
       calcBoundaryReflectionFactor(soilResistivity, layerResistivity)
     val q = m * m
@@ -244,7 +178,8 @@ object SoilThermalResistanceCableGroup {
         val t4 = pow(q, i) * log(
           (num4 * num4 + sSquared) / (den4 * den4 + sSquared)
         )
-        val num5 = 4.0 * i * a + (4.0 * i + 2.0) * h
+        val num5 =
+          4.0 * i * a + (4.0 * i + 2.0) * h // Corrected from published eqn. (12) which erroneously used (4i - 2)h
         val t5 = pow(q, i) * log(
           (num5 * num5 + sSquared) / (den4 * den4 + sSquared)
         )
