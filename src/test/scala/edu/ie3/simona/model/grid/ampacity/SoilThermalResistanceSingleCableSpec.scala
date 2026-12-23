@@ -42,7 +42,7 @@ class SoilThermalResistanceSingleCableSpec
       (0.7, 1.5, 0.3636363636), // higher resistivity beyond boundary
       (0.7, 0.4, -0.2727272727), // lower resistivity beyond boundary
       (1.0, 1.0, 0.0), // homogeneous limit
-    ) // TODO DF check values
+    )
     forAll(cases) { (soilResistivity, boundaryResistivity, expectedFactor) =>
       val actual = calcBoundaryReflectionFactor(
         KelvinMetersPerWatt(soilResistivity),
@@ -62,9 +62,8 @@ class SoilThermalResistanceSingleCableSpec
         "layerThickness",
         "expectedRes",
       ),
-      // S&M 1992 Table 1: rs=0.02, h=0.7
-      (0.7, 1.5, -0.7, 0.04, 0.1,
-        0.4904555111), // TODO DF check values, different from S&M 1992 Table 1
+      // S&M 1992 Table 1: rs=0.02, h=0.7; Table 1 values differ slide for unknown reasons and have been checked against the given formula.
+      (0.7, 1.5, -0.7, 0.04, 0.1, 0.4904555111),
       (0.7, 1.5, -0.7, 0.04, 0.2, 0.5066438750),
       (0.7, 1.5, -0.7, 0.04, 0.3, 0.5231455686),
       (0.7, 1.5, -0.7, 0.04, 0.4, 0.5413049235),

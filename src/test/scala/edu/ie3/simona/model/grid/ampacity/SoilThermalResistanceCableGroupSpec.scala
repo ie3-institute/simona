@@ -22,7 +22,7 @@ class SoilThermalResistanceCableGroupSpec extends UnitSpec {
   implicit val tolerance: Double = 1e-10
   implicit val temperatureTolerance: Temperature = Celsius(1e-3)
 
-  "return the correct mutual thermal resistance for two cables beneath a horizontal layer" in { // TODO DF needs to be reviewed
+  "return the correct mutual thermal resistance for two cables beneath a horizontal layer" in {
     val soilRes = KelvinMetersPerWatt(0.7)
     val h = Meters(0.7)
     val s = Meters(0.04)
@@ -61,10 +61,11 @@ class SoilThermalResistanceCableGroupSpec extends UnitSpec {
       a,
       t,
     )
-    rHigh should be > rLow
+    rHigh should approximate(KelvinMetersPerWatt(0.43204384824))
+    rLow should approximate(KelvinMetersPerWatt(0.391481295176))
   }
 
-  "return the correct mutual thermal resistance for two cables within a horizontal layer" in { // TODO DF needs to be reviewed
+  "return the correct mutual thermal resistance for two cables within a horizontal layer" in {
     val soilRes = KelvinMetersPerWatt(0.7)
     val a = Meters(0.3)
     val h = Meters(0.7)
@@ -99,7 +100,8 @@ class SoilThermalResistanceCableGroupSpec extends UnitSpec {
       h,
       s,
     )
-    rHigh should be > rLow
+    rHigh should approximate(KelvinMetersPerWatt(0.434467705539))
+    rLow should approximate(KelvinMetersPerWatt(0.4089204052403))
   }
 
 }

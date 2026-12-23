@@ -10,25 +10,30 @@ import edu.ie3.simona.model.grid.ampacity.SoilThermalResistanceCalculations.*
 import edu.ie3.simona.test.common.UnitSpec
 import edu.ie3.simona.test.common.input.SoilInputTestData
 import edu.ie3.util.quantities.PowerSystemUnits.{
-  KELVIN_METRE_PER_WATT,
   JOULE_PER_CUBIC_METRE_KELVIN,
+  KELVIN_METRE_PER_WATT,
 }
-import edu.ie3.util.quantities.energy.WattsPerMeter
-import edu.ie3.util.quantities.energy.PowerPerLength
-import edu.ie3.util.quantities.thermal.{
-  JoulesPerCubicMeterKelvin,
-  KelvinMetersPerWatt,
-}
+import edu.ie3.util.quantities.energy.{PowerPerLength, WattsPerMeter}
+import edu.ie3.util.quantities.thermal.*
 import edu.ie3.util.scala.quantities.QuantityConversionUtils.*
 import squants.Meters
+import squants.space.Length
 import tech.units.indriya.quantity.Quantities
 import tech.units.indriya.unit.Units.CELSIUS
-import javax.measure.quantity.Temperature as MeasureTemperature
+
 import java.util.UUID
+import javax.measure.quantity.Temperature as MeasureTemperature
 import scala.math.*
 class SoilThermalResistanceCalculationsSpec
     extends UnitSpec
     with SoilInputTestData {
+
+  implicit val resistanceTolerance: ThermalResistivity = KelvinMetersPerWatt(
+    1e-10
+  )
+  implicit val capacityTolerance: ThermalCapacityPerLength =
+    JoulesPerMeterKelvin(1e-8)
+  implicit val lengthTolerance: Length = Meters(1e-10)
 
   private val drySoilType: SoilType = new SoilType(
     UUID.randomUUID(),
@@ -118,7 +123,8 @@ class SoilThermalResistanceCalculationsSpec
               WattsPerMeter(lossesCableB),
               WattsPerMeter(lossesCableC),
             )
-          actual.toKelvinMetersPerWatt should be(expectedRes +- 1e-10)
+          val expectedResult = KelvinMetersPerWatt(expectedRes)
+          actual should approximate(expectedResult)
       }
     }
   }
@@ -147,7 +153,7 @@ class SoilThermalResistanceCalculationsSpec
               Meters(depthCables),
               Meters(diameterCableB),
             )
-          actual.toKelvinMetersPerWatt should be(expectedRes +- 1e-10)
+          actual should approximate(KelvinMetersPerWatt(expectedRes))
       }
     }
     "log a warning if u is smaller than 5 and still return the calculated value" in {
@@ -159,7 +165,7 @@ class SoilThermalResistanceCalculationsSpec
         )
       val expected =
         1.0 * (0.475 * log(2 * 5.0) - 0.346)
-      actual.toKelvinMetersPerWatt should be(expected +- 1e-10)
+      actual should approximate(KelvinMetersPerWatt(expected))
     }
   }
   "calcThermalResistanceToSoilThreeSingleCoreTrefoilTouching" should {
@@ -187,7 +193,7 @@ class SoilThermalResistanceCalculationsSpec
               Meters(depthToCenter),
               Meters(diameterCable),
             )
-          actual.toKelvinMetersPerWatt should be(expectedRes +- 1e-10)
+          actual should approximate(KelvinMetersPerWatt(expectedRes))
       }
     }
   }
@@ -272,9 +278,7 @@ class SoilThermalResistanceCalculationsSpec
         )
       // The image-source geometric factor and the Kennelly factor only match
       // up to O(1/u^2), so a looser tolerance applies.
-      result.value.toKelvinMetersPerWatt should be(
-        expected.toKelvinMetersPerWatt +- 1e-4
-      )
+      result.value should approximate(expected)(using KelvinMetersPerWatt(1e-4))
     }
     "add the mutual thermal influence for a flat formation of three cables" in {
       val soilLayers = Seq(
@@ -359,9 +363,7 @@ class SoilThermalResistanceCalculationsSpec
         )
       // The image-source geometric factor and the Kennelly factor only match
       // up to O(1/u^2), so a looser tolerance applies.
-      result.value.toKelvinMetersPerWatt should be(
-        expected.toKelvinMetersPerWatt +- 1e-4
-      )
+      result.value should approximate(expected)(using KelvinMetersPerWatt(1e-4))
     }
   }
   "calcSoilThermalCapacityDryZone" should {
@@ -394,7 +396,7 @@ class SoilThermalResistanceCalculationsSpec
             Meters(depthCable),
             Meters(cableDiameter),
           )
-          actual.toJoulesPerMeterKelvin should be(expected +- 1e-10)
+          actual should approximate(JoulesPerMeterKelvin(expected))
       }
     }
   }
@@ -405,7 +407,7 @@ class SoilThermalResistanceCalculationsSpec
         Meters(0.5),
         Meters(0.3),
       )
-      actual.toJoulesPerMeterKelvin should be(1.5e6 * 0.5 * 0.3 +- 1e-10)
+      actual should approximate(JoulesPerMeterKelvin(1.5e6 * 0.5 * 0.3))
     }
   }
   "calcCableBedT4OuterCorrection" should {
@@ -458,7 +460,7 @@ class SoilThermalResistanceCalculationsSpec
             Meters(bedRadius),
             lossWeightFactor,
           )
-          actual.toKelvinMetersPerWatt should be(expected +- 1e-10)
+          actual should approximate(KelvinMetersPerWatt(expected))
       }
     }
   }
@@ -481,9 +483,9 @@ class SoilThermalResistanceCalculationsSpec
         bedRadius,
         lossWeightFactor,
       )
-      t4Soil.toKelvinMetersPerWatt should be(2.0 * outerShare +- 1e-10)
-      t4Bed.toKelvinMetersPerWatt should be(
-        1.0 - 1.0 * outerShare +- 1e-10
+      t4Soil should approximate(KelvinMetersPerWatt(2.0 * outerShare))
+      t4Bed should approximate(
+        KelvinMetersPerWatt(1.0 - 1.0 * outerShare)
       )
     }
   }
@@ -499,7 +501,7 @@ class SoilThermalResistanceCalculationsSpec
           Meters(depth),
           Meters(innerRadius),
         )
-        actual.toMeters should be(expected +- 1e-10)
+        actual should approximate(Meters(expected))
       }
     }
   }
@@ -515,7 +517,7 @@ class SoilThermalResistanceCalculationsSpec
       val outerRadius = calcSoilModelOuterRadius(depth, innerRadius)
       val expected = 2.0e6 *
         Pi * (pow(outerRadius.toMeters, 2) - pow(innerRadius.toMeters, 2))
-      actual.toJoulesPerMeterKelvin should be(expected +- 1e-10)
+      actual should approximate(JoulesPerMeterKelvin(expected))
     }
   }
   "calcCableBedEnvironmentalCells" should {
@@ -539,10 +541,10 @@ class SoilThermalResistanceCalculationsSpec
       cells should have size 5
       val (bedCells, soilCells) = cells.splitAt(2)
       bedCells.foreach { cell =>
-        cell.resistance.toKelvinMetersPerWatt should be(0.5 +- 1e-10)
+        cell.resistance should approximate(KelvinMetersPerWatt(0.5))
       }
       soilCells.foreach { cell =>
-        cell.resistance.toKelvinMetersPerWatt should be(2.0 / 3.0 +- 1e-10)
+        cell.resistance should approximate(KelvinMetersPerWatt(2.0 / 3.0))
       }
       def cellCapacity(
           index: Int,
@@ -559,13 +561,13 @@ class SoilThermalResistanceCalculationsSpec
         Pi * (pow(cellOuter, 2) - pow(cellInner, 2)) * heatCapacity
       }
       bedCells.zipWithIndex.foreach { (cell, index) =>
-        cell.thermalCapacity.toJoulesPerMeterKelvin should be(
-          cellCapacity(index, 2, 0.02, 0.2, 2.0e6) +- 1e-10
+        cell.thermalCapacity should approximate(
+          JoulesPerMeterKelvin(cellCapacity(index, 2, 0.02, 0.2, 2.0e6))
         )
       }
       soilCells.zipWithIndex.foreach { (cell, index) =>
-        cell.thermalCapacity.toJoulesPerMeterKelvin should be(
-          cellCapacity(index, 3, 0.2, 0.5, 1.5e6) +- 1e-10
+        cell.thermalCapacity should approximate(
+          JoulesPerMeterKelvin(cellCapacity(index, 3, 0.2, 0.5, 1.5e6))
         )
       }
     }

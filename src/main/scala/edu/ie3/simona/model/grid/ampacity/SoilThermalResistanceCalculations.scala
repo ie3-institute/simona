@@ -204,9 +204,6 @@ object SoilThermalResistanceCalculations extends LazyLogging {
       )
 
     specificThermalResistivityGround * (0.475 * log(2 * u) - 0.346)
-    /*FIXME DF Check
-      An Improved Formula for External Thermal  Resistance of Three Buried Single-Core Metal-Sheathed Touching Cables in Flat Formation by Niksa Kovac, George Anders, and Dragan Poljak
-     */
   }
 
   /** Calculates the thermal resistivity of the top single core cable (hottest
