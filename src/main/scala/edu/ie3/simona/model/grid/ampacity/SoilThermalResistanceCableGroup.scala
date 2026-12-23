@@ -120,8 +120,6 @@ object SoilThermalResistanceCableGroup {
     * 0.5)h` (which map to `(4i - 2)h` and `(4i + 2)h` under the mutual 4x
     * scaling). For equal resistivities (m = q = 0) all image terms vanish and
     * the result reduces to the Kennelly mutual formula for a uniform medium.
-    * See research notes 16 and 17. TODO DF, remove last sentence after included
-    * in rtd.
     *
     * @param soilResistivity
     *   The thermal resistivity of the layer medium I in which the cables are

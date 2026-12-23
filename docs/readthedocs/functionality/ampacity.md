@@ -65,7 +65,8 @@ When generating the segments, the builder splits each line along its
 centerline into sub-segments at
 
 - **soil layer boundaries**, so that every segment lies in a homogeneous soil
-  layer (at most three covering soil layers are supported), and
+  layer. The T4 calculation supports cables in the top two horizontal layers;
+  see [External soil thermal resistance (T4)](#external-soil-thermal-resistance-t4).
 - **parallel-proximity stretch boundaries**, when this feature is activated.
   Neighbour lines running within the configured threshold distance cause the
   segment to be split so that the parallel influence can be assigned per
@@ -83,6 +84,89 @@ calculation. The simulation fails with a
 deployments are available. Other reasons can be a line references including more than one deployment, the
 cable depth is not covered by any soil layer, or the cable bed geometry does
 not enclose the cable formation.
+
+## External soil thermal resistance (T4)
+
+`SoilThermalResistanceCalculations` provides the external thermal resistance
+between a cable and the surrounding soil, T4, in K·m/W per unit cable length.
+The calculation depends on the cable formation, soil resistivity, cable depth
+and diameter, and, for cable groups, losses per unit length.
+
+### Homogeneous soil
+
+For one cable in homogeneous soil, the Kennelly image method gives
+
+$$
+T_4 = \frac{\rho}{2\pi}\ln\left(u + \sqrt{u^2 - 1}\right),
+\qquad u = \frac{2h}{d},
+$$
+
+where $\rho$ is the soil thermal resistivity, $h$ is the distance from the
+cable axis to the ground surface, and $d$ is the outer cable diameter. Depth
+and diameter must use the same length unit.
+
+For three single-core cables in flat formation with spacing, the middle cable
+(B) is treated as the hottest cable. Its resistance includes its own Kennelly
+term and thermal contributions from the leading (A) and lagging (C) cables:
+$$
+T_{4,B} = \frac{\rho}{2\pi}\left[
+\ln\left(u + \sqrt{u^2 - 1}\right)
++ \left(\frac{W_A+W_C}{W_B}\right)
+\ln\left(\frac{\sqrt{s^2+4h^2}}{s}\right)
+\right],
+\qquad u = \frac{2h}{d_B},
+$$
+where $s$ is the spacing between cable axes and $W_A$, $W_B$, and $W_C$ are
+their losses per unit length. Touching flat formation uses the approximation
+$T_4 = \rho[0.475\ln(2u)-0.346]$, with $u=2h/d_B$. It is considered valid
+only for $u>5$; a warning is issued otherwise. Touching trefoil formation uses
+$T_4=(1.5\rho/\pi)[\ln(2u)-0.63]$, where $h$ is the distance from the
+formation center to the ground surface.
+
+### Dry zone around a cable
+
+The dry-zone model uses dry-soil resistivity $\rho_d$ between the cable surface
+and the dry-zone boundary, and wet-soil resistivity $\rho_w$ outside it. For
+total cable losses $W$ per unit length and critical temperature difference
+$\Delta\theta$, it calculates
+
+$$
+\ln(k) = \ln\left(u + \sqrt{u^2 - 1}\right),\qquad
+\ln(k_P) = \frac{2\pi\Delta\theta}{\rho_w W},
+$$
+
+$$
+T_4 = \frac{\rho_w}{2\pi}\ln(k)
++ \frac{\rho_d-\rho_w}{2\pi}\max\left(0,\ln(k)-\ln(k_P)\right),
+\qquad u = \frac{2h}{d}.
+$$
+
+Here $k_P$ is the boundary-isotherm radius relative to the cable radius. If
+$\ln(k_P) \geq \ln(k)$, no dry zone forms and T4 reduces to the wet-soil
+Kennelly resistance. Total cable losses must be positive. The soil type's
+current resistivity is wet below its critical temperature difference and dry
+at or above it.
+
+### Horizontally layered soil
+
+For non-uniform soil, the image-source method corrects the homogeneous result
+for horizontal layer interfaces. The reflection factor between the soil
+containing the cable ($\rho_1$) and the adjacent layer ($\rho_2$) is
+
+$$
+m = \frac{\rho_2-\rho_1}{\rho_1+\rho_2}.
+$$
+
+The implementation handles a cable within the top layer or beneath it, in the
+second layer. A cable in a third covering layer is not supported and causes the
+T4 calculation to fail; vertical soil boundaries are not supported. Equal
+layer resistivities recover the homogeneous-soil result. For flat formation
+with spacing, the layered-soil result also includes mutual thermal influence
+from the leading and lagging cables, weighted by their losses relative to the
+middle cable. Other formations do not receive this layered-soil mutual
+correction. The image-source series stops when its terms meet a relative
+convergence tolerance; if it does not converge within 1,000 terms, the
+calculation fails.
 
 ## Methods of `CableLossCalculations`
 
